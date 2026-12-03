@@ -27,8 +27,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.e501d7a6.css">
-<script src="/assets/js/runtime~main.70f54793.js" defer="defer"></script>
-<script src="/assets/js/main.d069ecf3.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.1eab8b99.js" defer="defer"></script>
+<script src="/assets/js/main.c5e2b866.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -40,7 +40,8 @@
 <blockquote>
 <p><strong>publish</strong>: (<code>topic</code>, <code>data</code>, <code>filterUsers?</code>) =&gt; <code>Promise</code>&lt;<code>number</code>&gt;</p>
 </blockquote>
-<p>resolves to the number of connections the message was sent to</p>
+<p><code>data</code> is the message, or a function which builds it for each receiving user, a null result skips the user.
+Resolves to the number of connections the message was sent to.</p>
 <h4 class="anchor anchorTargetStickyNavbar_tuHw" id="parameters">Parameters<a href="#parameters" class="hash-link" aria-label="Direct link to Parameters" title="Direct link to Parameters" translate="no">​</a></h4>
 <table><thead><tr><th>Parameter</th><th>Type</th></tr></thead><tbody><tr><td><code>topic</code></td><td><code>string</code></td></tr><tr><td><code>data</code></td><td><code>any</code></td></tr><tr><td><code>filterUsers?</code></td><td>(<code>adminUser</code>) =&gt; <code>Promise</code>&lt;<code>boolean</code>&gt;</td></tr></tbody></table>
 <h4 class="anchor anchorTargetStickyNavbar_tuHw" id="returns">Returns<a href="#returns" class="hash-link" aria-label="Direct link to Returns" title="Direct link to Returns" translate="no">​</a></h4>
