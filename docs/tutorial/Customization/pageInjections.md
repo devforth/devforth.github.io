@@ -556,7 +556,7 @@ defineExpose({
   click,
 });
 
-const { alert, list } = useAdminforth();
+const { alert } = useAdminforth();
 
 function checkReadingTime() {
   const text = document.querySelector('[data-af-column="description"]')?.innerText;
@@ -567,7 +567,6 @@ function checkReadingTime() {
       variant: 'success',
     });
   }
-  list.closeThreeDotsDropdown();
 }
 
 function click() {
@@ -584,9 +583,9 @@ cd custom
 pnpm i text-analyzer
 ```
 
-> ☝️ Please note that we are using AdminForth [Frontend API](/docs/api/FrontendAPI/interfaces/FrontendAPIInterface/) `list.closeThreeDotsDropdown();` to close the dropdown after the item is clicked.
+> ☝️ Expose a `click` method via `defineExpose({ click })` and do **not** add `@click` handlers inside the component template. AdminForth wraps each `threeDotsDropdownItems` component in a menu item that calls the exposed `click()` method on click or keyboard activation and closes the dropdown automatically. Using both `@click` in the template and `defineExpose({ click })` will run your handler twice.
 
->☝️ Please note that the injected component might have an exposed click function as well as a defined click function, which executes the click on component logic.
+> ☝️ You can also call `list.closeThreeDotsDropdown()` from the AdminForth [Frontend API](/docs/api/FrontendAPI/interfaces/FrontendAPIInterface/) if you need to close the dropdown programmatically.
 
 ## List table custom action icons
 

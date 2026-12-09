@@ -27,8 +27,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.e501d7a6.css">
-<script src="/assets/js/runtime~main.1eab8b99.js" defer="defer"></script>
-<script src="/assets/js/main.c5e2b866.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.41f4865e.js" defer="defer"></script>
+<script src="/assets/js/main.7f5031a2.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -225,6 +225,11 @@ Can be also array to render multiple injections one after another.</p>
 <blockquote>
 <p><code>optional</code> <strong>threeDotsDropdownItems?</strong>: <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a> | <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a>[]</p>
 </blockquote>
+<p>Custom components injected into the top-right three-dots menu on the create page.</p>
+<p>Component accepts props: <code>[resource, adminUser, meta]</code>.
+Expose a <code>click()</code> method via <code>defineExpose({ click })</code> without <code>@click</code> in the template:
+ThreeDotsMenu calls the exposed <code>click()</code> on selection and closes the menu automatically
+(adding <code>@click</code> as well would run the handler twice).</p>
 <h4 class="anchor anchorTargetStickyNavbar_tuHw" id="edit">edit?<a href="#edit" class="hash-link" aria-label="Direct link to edit?" title="Direct link to edit?" translate="no">​</a></h4>
 <blockquote>
 <p><code>optional</code> <strong>edit?</strong>: <code>object</code></p>
@@ -247,6 +252,11 @@ Can be also array to render multiple injections one after another.</p>
 <blockquote>
 <p><code>optional</code> <strong>threeDotsDropdownItems?</strong>: <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a> | <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a>[]</p>
 </blockquote>
+<p>Custom components injected into the top-right three-dots menu on the edit page.</p>
+<p>Component accepts props: <code>[resource, adminUser, meta]</code>.
+Expose a <code>click()</code> method via <code>defineExpose({ click })</code> without <code>@click</code> in the template:
+ThreeDotsMenu calls the exposed <code>click()</code> on selection and closes the menu automatically
+(adding <code>@click</code> as well would run the handler twice).</p>
 <h4 class="anchor anchorTargetStickyNavbar_tuHw" id="list">list?<a href="#list" class="hash-link" aria-label="Direct link to list?" title="Direct link to list?" translate="no">​</a></h4>
 <blockquote>
 <p><code>optional</code> <strong>list?</strong>: <code>object</code></p>
@@ -289,6 +299,11 @@ Can be also array to render multiple injections one after another.</p>
 <blockquote>
 <p><code>optional</code> <strong>threeDotsDropdownItems?</strong>: <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a> | <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a>[]</p>
 </blockquote>
+<p>Custom components injected into the top-right three-dots menu on the list page.</p>
+<p>Component accepts props: <code>[resource, adminUser, meta, checkboxes, updateList, clearCheckboxes]</code>.
+Expose a <code>click()</code> method via <code>defineExpose({ click })</code> without <code>@click</code> in the template:
+ThreeDotsMenu calls the exposed <code>click()</code> on selection and closes the menu automatically
+(adding <code>@click</code> as well would run the handler twice).</p>
 <h4 class="anchor anchorTargetStickyNavbar_tuHw" id="show">show?<a href="#show" class="hash-link" aria-label="Direct link to show?" title="Direct link to show?" translate="no">​</a></h4>
 <blockquote>
 <p><code>optional</code> <strong>show?</strong>: <code>object</code></p>
@@ -311,6 +326,11 @@ Can be also array to render multiple injections one after another.</p>
 <blockquote>
 <p><code>optional</code> <strong>threeDotsDropdownItems?</strong>: <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a> | <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a>[]</p>
 </blockquote>
+<p>Custom components injected into the top-right three-dots menu on the show page.</p>
+<p>Component accepts props: <code>[resource, adminUser, meta]</code>.
+Expose a <code>click()</code> method via <code>defineExpose({ click })</code> without <code>@click</code> in the template:
+ThreeDotsMenu calls the exposed <code>click()</code> on selection and closes the menu automatically
+(adding <code>@click</code> as well would run the handler twice).</p>
 <h4 class="anchor anchorTargetStickyNavbar_tuHw" id="inherited-from-13">Inherited from<a href="#inherited-from-13" class="hash-link" aria-label="Direct link to Inherited from" title="Direct link to Inherited from" translate="no">​</a></h4>
 <p><code>Omit.pageInjections</code></p>
 <hr>
@@ -328,7 +348,7 @@ Can be also array to render multiple injections one after another.</p>
 <p>Whether to show the &quot;Next&quot; navigation button on the show page.
 Allows cycling through records respecting current list filters and sorting.
 Defaults to <code>true</code>.</p>
-<h4 class="anchor anchorTargetStickyNavbar_tuHw" id="inherited-from-15">Inherited from<a href="#inherited-from-15" class="hash-link" aria-label="Direct link to Inherited from" title="Direct link to Inherited from" translate="no">​</a></h4>
+<h4 class="anchor anchorTargetStickyNavbar_tuHw" id="inherited-from-15">Inherited from<a href="#inherited-from-15" class="hash-link" aria-label="Direct link to Inherited from" title="Direct link to Inherited from" translate="no"> ​</a></h4>
 <p><code>Omit.showNextButton</code></p></div></article><nav class="docusaurus-mt-lg pagination-nav" aria-label="Docs pages"><a class="pagination-nav__link pagination-nav__link--prev" href="/docs/api/Back/interfaces/ResourceOptions/"><div class="pagination-nav__sublabel">Previous</div><div class="pagination-nav__label">ResourceOptions</div></a><a class="pagination-nav__link pagination-nav__link--next" href="/docs/api/Back/type-aliases/AdminForthDataSource/"><div class="pagination-nav__sublabel">Next</div><div class="pagination-nav__label">AdminForthDataSource</div></a></nav></div></div><div class="col col--3"><div class="tableOfContents_hWGE thin-scrollbar theme-doc-toc-desktop"><ul class="table-of-contents table-of-contents__left-border"><li><a href="#extends" class="table-of-contents__link toc-highlight">Extends</a></li><li><a href="#properties" class="table-of-contents__link toc-highlight">Properties</a><ul><li><a href="#actions" class="table-of-contents__link toc-highlight">actions?</a></li><li><a href="#agent" class="table-of-contents__link toc-highlight">agent?</a></li><li><a href="#allowedactions" class="table-of-contents__link toc-highlight">allowedActions?</a></li><li><a href="#baseactionsasquickicons" class="table-of-contents__link toc-highlight">baseActionsAsQuickIcons?</a></li><li><a href="#createfieldgroups" class="table-of-contents__link toc-highlight">createFieldGroups?</a></li><li><a href="#defaultfilters" class="table-of-contents__link toc-highlight">defaultFilters?</a></li><li><a href="#defaultsort" class="table-of-contents__link toc-highlight">defaultSort?</a></li><li><a href="#dontshowwarningaboutunsavedchanges" class="table-of-contents__link toc-highlight">dontShowWarningAboutUnsavedChanges?</a></li><li><a href="#editfieldgroups" class="table-of-contents__link toc-highlight">editFieldGroups?</a></li><li><a href="#fieldgroups" class="table-of-contents__link toc-highlight">fieldGroups?</a></li><li><a href="#listbuffersize" class="table-of-contents__link toc-highlight">listBufferSize?</a></li><li><a href="#listpagesize" class="table-of-contents__link toc-highlight">listPageSize?</a></li><li><a href="#listpagesizeoptions" class="table-of-contents__link toc-highlight">listPageSizeOptions?</a></li><li><a href="#listrowsautorefreshseconds" class="table-of-contents__link toc-highlight">listRowsAutoRefreshSeconds?</a></li><li><a href="#listtableclickurl" class="table-of-contents__link toc-highlight">listTableClickUrl?</a></li><li><a href="#listvirtualscrollenabled" class="table-of-contents__link toc-highlight">listVirtualScrollEnabled?</a></li><li><a href="#pageinjections" class="table-of-contents__link toc-highlight">pageInjections?</a></li><li><a href="#showfieldgroups" class="table-of-contents__link toc-highlight">showFieldGroups?</a></li><li><a href="#shownextbutton" class="table-of-contents__link toc-highlight">showNextButton?</a></li></ul></li></ul></div></div></div></div></main></div></div></div><footer class="theme-layout-footer footer footer--dark"><div class="container container-fluid"><div class="row footer__links"><div class="theme-layout-footer-column col footer__col"><div class="footer__title">Docs</div><ul class="footer__items clean-list"><li class="footer__item"><a class="footer__link-item" href="/docs/tutorial/gettingStarted/">Tutorial</a></li><li class="footer__item"><a href="https://demo.adminforth.dev/" target="_blank" rel="noopener noreferrer" class="footer__link-item">Live Demo</a></li><li class="footer__item"><a class="footer__link-item" href="/docs/api/">API</a></li><li class="footer__item"><a class="footer__link-item" href="/blog/archive/">Blog Archive</a></li><li class="footer__item"><a class="footer__link-item" href="/search/">Find anything</a></li></ul></div><div class="theme-layout-footer-column col footer__col"><div class="footer__title">More</div><ul class="footer__items clean-list"><li class="footer__item"><a href="https://devforth.io" target="_blank" rel="noopener noreferrer" class="footer__link-item">DevForth.io<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_y0XH"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://devforth.io/contact" target="_blank" rel="noopener noreferrer" class="footer__link-item">We can develop admin panel for your project<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_y0XH"><use href="#theme-svg-external-link"></use></svg></a></li><li class="footer__item"><a href="https://github.com/devforth/adminforth" target="_blank" rel="noopener noreferrer" class="footer__link-item">GitHub<svg width="13.5" height="13.5" aria-label="(opens in new tab)" class="iconExternalLink_y0XH"><use href="#theme-svg-external-link"></use></svg></a></li></ul></div></div><div class="footer__bottom text--center"><div class="footer__copyright">Copyright © 2026 Devforth sp. z o.o.</div></div></div></footer></div>
 </body>
 </html>

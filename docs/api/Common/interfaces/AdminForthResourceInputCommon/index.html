@@ -27,8 +27,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.e501d7a6.css">
-<script src="/assets/js/runtime~main.1eab8b99.js" defer="defer"></script>
-<script src="/assets/js/main.c5e2b866.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.41f4865e.js" defer="defer"></script>
+<script src="/assets/js/main.7f5031a2.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -201,6 +201,11 @@ Can be also array to render multiple injections one after another.</p>
 <blockquote>
 <p><code>optional</code> <strong>threeDotsDropdownItems?</strong>: <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a> | <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a>[]</p>
 </blockquote>
+<p>Custom components injected into the top-right three-dots menu on the create page.</p>
+<p>Component accepts props: <code>[resource, adminUser, meta]</code>.
+Expose a <code>click()</code> method via <code>defineExpose({ click })</code> without <code>@click</code> in the template:
+ThreeDotsMenu calls the exposed <code>click()</code> on selection and closes the menu automatically
+(adding <code>@click</code> as well would run the handler twice).</p>
 <h5 class="anchor anchorTargetStickyNavbar_tuHw" id="pageinjectionsedit">pageInjections.edit?<a href="#pageinjectionsedit" class="hash-link" aria-label="Direct link to pageInjections.edit?" title="Direct link to pageInjections.edit?" translate="no">​</a></h5>
 <blockquote>
 <p><code>optional</code> <strong>edit?</strong>: <code>object</code></p>
@@ -223,6 +228,11 @@ Can be also array to render multiple injections one after another.</p>
 <blockquote>
 <p><code>optional</code> <strong>threeDotsDropdownItems?</strong>: <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a> | <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a>[]</p>
 </blockquote>
+<p>Custom components injected into the top-right three-dots menu on the edit page.</p>
+<p>Component accepts props: <code>[resource, adminUser, meta]</code>.
+Expose a <code>click()</code> method via <code>defineExpose({ click })</code> without <code>@click</code> in the template:
+ThreeDotsMenu calls the exposed <code>click()</code> on selection and closes the menu automatically
+(adding <code>@click</code> as well would run the handler twice).</p>
 <h5 class="anchor anchorTargetStickyNavbar_tuHw" id="pageinjectionslist">pageInjections.list?<a href="#pageinjectionslist" class="hash-link" aria-label="Direct link to pageInjections.list?" title="Direct link to pageInjections.list?" translate="no">​</a></h5>
 <blockquote>
 <p><code>optional</code> <strong>list?</strong>: <code>object</code></p>
@@ -265,6 +275,11 @@ Can be also array to render multiple injections one after another.</p>
 <blockquote>
 <p><code>optional</code> <strong>threeDotsDropdownItems?</strong>: <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a> | <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a>[]</p>
 </blockquote>
+<p>Custom components injected into the top-right three-dots menu on the list page.</p>
+<p>Component accepts props: <code>[resource, adminUser, meta, checkboxes, updateList, clearCheckboxes]</code>.
+Expose a <code>click()</code> method via <code>defineExpose({ click })</code> without <code>@click</code> in the template:
+ThreeDotsMenu calls the exposed <code>click()</code> on selection and closes the menu automatically
+(adding <code>@click</code> as well would run the handler twice).</p>
 <h5 class="anchor anchorTargetStickyNavbar_tuHw" id="pageinjectionsshow">pageInjections.show?<a href="#pageinjectionsshow" class="hash-link" aria-label="Direct link to pageInjections.show?" title="Direct link to pageInjections.show?" translate="no">​</a></h5>
 <blockquote>
 <p><code>optional</code> <strong>show?</strong>: <code>object</code></p>
@@ -287,6 +302,11 @@ Can be also array to render multiple injections one after another.</p>
 <blockquote>
 <p><code>optional</code> <strong>threeDotsDropdownItems?</strong>: <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a> | <a class="" href="/docs/api/Common/type-aliases/AdminForthPageInjectionDeclaration/"><code>AdminForthPageInjectionDeclaration</code></a>[]</p>
 </blockquote>
+<p>Custom components injected into the top-right three-dots menu on the show page.</p>
+<p>Component accepts props: <code>[resource, adminUser, meta]</code>.
+Expose a <code>click()</code> method via <code>defineExpose({ click })</code> without <code>@click</code> in the template:
+ThreeDotsMenu calls the exposed <code>click()</code> on selection and closes the menu automatically
+(adding <code>@click</code> as well would run the handler twice).</p>
 <h4 class="anchor anchorTargetStickyNavbar_tuHw" id="showfieldgroups">showFieldGroups?<a href="#showfieldgroups" class="hash-link" aria-label="Direct link to showFieldGroups?" title="Direct link to showFieldGroups?" translate="no">​</a></h4>
 <blockquote>
 <p><code>optional</code> <strong>showFieldGroups?</strong>: <a class="" href="/docs/api/Common/type-aliases/FieldGroup/"><code>FieldGroup</code></a>[]</p>
