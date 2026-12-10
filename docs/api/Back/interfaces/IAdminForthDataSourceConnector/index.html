@@ -27,8 +27,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.9f8c556c.css">
-<script src="/assets/js/runtime~main.e68ef932.js" defer="defer"></script>
-<script src="/assets/js/main.1d839ebe.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.d19aafc0.js" defer="defer"></script>
+<script src="/assets/js/main.feb91d7d.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -184,7 +184,9 @@ According to AdminForth convention, if <a class="" href="/docs/api/Back/interfac
 <p><strong>getMinMaxForColumnsWithOriginalTypes</strong>(<code>__namedParameters</code>): <code>Promise</code>&lt;<a class="" href="/docs/api/Common/interfaces/ColumnMinMaxValue/"><code>ColumnMinMaxValue</code></a>&gt;</p>
 </blockquote>
 <p>Optional method which used to get min and max values for columns in resource.
-Called only for columns which have <a class="" href="/docs/api/Back/interfaces/AdminForthResourceColumn/#allowminmaxquery">AdminForthResourceColumn.allowMinMaxQuery</a> set to true.</p>
+Called only for columns which have <a class="" href="/docs/api/Back/interfaces/AdminForthResourceColumn/#allowminmaxquery">AdminForthResourceColumn.allowMinMaxQuery</a> set to true.
+Not called when <code>list.beforeDatasourceRequest</code> hooks add filters: AdminForth then reads the range with
+<code>getDataWithOriginalTypes</code> (limit 1, sorted by the column, plus an <code>isNotEmpty</code> filter), so that method must support <code>limit: 1</code>, a sort on the column and an <code>isNotEmpty</code> filter.</p>
 <p>Internally should call <a href="#getfieldvalue" class="">IAdminForthDataSourceConnector.getFieldValue</a> for both min and max values.</p>
 <h4 class="anchor anchorTargetStickyNavbar_DKcC" id="parameters-8">Parameters<a href="#parameters-8" class="hash-link" aria-label="Direct link to Parameters" title="Direct link to Parameters" translate="no">​</a></h4>
 <table><thead><tr><th>Parameter</th><th>Type</th></tr></thead><tbody><tr><td><code>__namedParameters</code></td><td>{ <code>columns</code>: <a class="" href="/docs/api/Back/interfaces/AdminForthResourceColumn/"><code>AdminForthResourceColumn</code></a>[]; <code>resource</code>: <a class="" href="/docs/api/Back/interfaces/AdminForthResource/"><code>AdminForthResource</code></a>; }</td></tr><tr><td><code>__namedParameters.columns</code></td><td><a class="" href="/docs/api/Back/interfaces/AdminForthResourceColumn/"><code>AdminForthResourceColumn</code></a>[]</td></tr><tr><td><code>__namedParameters.resource</code></td><td><a class="" href="/docs/api/Back/interfaces/AdminForthResource/"><code>AdminForthResource</code></a></td></tr></tbody></table>
