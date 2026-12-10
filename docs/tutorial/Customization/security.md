@@ -275,14 +275,14 @@ Let's consider example:
 So if you will configure the email column in user resource like this, only superadmin will be able to see emails, and only in the list view.
 However, the email will still be present in the record and can be accessed by advanced users through the Network tab.
 
-So to completely hide the email field from all users apart superadmins, you should use `column.backendOnly` and pass a function there.
+So to completely hide the email field from all users apart superadmins, you should use `column.backendOnly` and pass a function there. When the function returns `true`, the value never leaves the server, so it must return `true` for everyone except superadmins.
 
 ```ts
 {
   name: 'email',
   type: AdminForthDataTypes.STRING,
 //diff-add
-  backendOnly: ({ adminUser }: { adminUser: AdminUser }) => adminUser.dbUser.role === 'superadmin',
+  backendOnly: ({ adminUser }: { adminUser: AdminUser }) => adminUser.dbUser.role !== 'superadmin',
   showIn: { 
     all: false, 
     list: ({ adminUser }: { adminUser: AdminUser }) => adminUser.dbUser.role === 'superadmin',
@@ -477,7 +477,7 @@ app.post(
   `${ADMIN_BASE_URL}/api/some-api/`,
   admin.express.authorize(async (req: any, res: any) => {
 
-    const allowed = await UserRateLimiter.consume(req.user.id);
+    const allowed = await UserRateLimiter.consume(String(req.adminUser.pk));
 
     if (!allowed) {
       res.status(429).json({
