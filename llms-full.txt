@@ -5993,7 +5993,7 @@ await users.create(record);
 
 `asUser()` is the level for anything that came from a request. It enforces the
 resource ACL, applies the column access rules (`backendOnly`, `editReadonly`,
-`showIn` and its `allowModifyWhenNotShowIn*` / `fillOnCreate` escapes), strips
+`showIn` and its `allowModifyWhenNotShowIn*` escapes), strips
 columns the user may not read out of results, and runs the resource lifecycle
 hooks — including the row-scoping `beforeDatasourceRequest` hooks that express
 multi-tenancy. Use it in plugin endpoints: you do not have to remember the
@@ -7629,7 +7629,7 @@ export default {
 
 A difference between `fillOnCreate` and `suggestOnCreate`:
 
-* `fillOnCreate` is called on the backend when the record is saved to a database. Value returned by `fillOnCreate` will be saved to the database. 
+* `fillOnCreate` is called on the backend when the record is saved to a database. Value returned by `fillOnCreate` will be saved to the database. A create request which passes its own value for the column is rejected, unless the column has `allowModifyWhenNotShowInCreate: true`.
 * `suggestOnCreate` is just a single value that will be substituted in create form. User can change it before saving the record.
 * `fillOnCreate` should be used when `showIn.create` is a `false` value because if it is `true`, the input will be shown in the create form but then(during actual save to db) it will be overwritten by the value returned by `fillOnCreate`.
 * `suggestOnCreate` should be used with `showIn.create` set to true because if it is not set, the input will not be shown in the create form and default suggestion will not make sense.
@@ -17702,10 +17702,10 @@ Two things to keep in mind:
 
 An export reads the records the same way the list does for the user who started it: it needs the `list` permission of the resource, the row-scoping `list.beforeDatasourceRequest` hooks narrow it, so a user exports only the rows of their own list, and the `list.afterDatasourceResponse` hooks run on the exported records. A big export via upload reads as the user who started the job, and fails when that user cannot be resolved anymore.
 
-An import writes every row the same way the create and edit forms would for the user who started it. Each row is checked against the `create` or `edit` permission of the resource and against its row scope, so a row whose primary key belongs to a record the user cannot see fails with "not found" instead of overwriting it. The column rules of the forms apply too (`backendOnly`, `editReadonly`, `showIn.create` / `showIn.edit` with their `allowModifyWhenNotShowIn*` and `fillOnCreate` escapes):
+An import writes every row the same way the create and edit forms would for the user who started it. Each row is checked against the `create` or `edit` permission of the resource and against its row scope, so a row whose primary key belongs to a record the user cannot see fails with "not found" instead of overwriting it. The column rules of the forms apply too (`backendOnly`, `editReadonly`, `showIn.create` / `showIn.edit` with their `allowModifyWhenNotShowIn*` escapes):
 
 - An existing record gets only the cells which differ from what is stored, so columns hidden from the edit form, like the primary key or a creation date, import back unchanged without an error. Changing such a cell in the file fails that row.
-- A new record gets only its non-empty cells, empty cells take the column default. A filled cell of a column hidden from the create form fails that row, unless the column allows it with `fillOnCreate` or `allowModifyWhenNotShowInCreate`.
+- A new record gets only its non-empty cells, empty cells take the column default. A filled cell of a column hidden from the create form fails that row, unless the column allows it with `allowModifyWhenNotShowInCreate`. A `fillOnCreate` column, like a generated primary key, keeps the ids of the file only with `allowModifyWhenNotShowInCreate: true`.
 
 Hooks and validation of the resource run for every imported row.
 

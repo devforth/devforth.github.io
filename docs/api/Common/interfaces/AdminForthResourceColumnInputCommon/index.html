@@ -27,8 +27,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.9f8c556c.css">
-<script src="/assets/js/runtime~main.dfc58d04.js" defer="defer"></script>
-<script src="/assets/js/main.3515cab8.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.e68ef932.js" defer="defer"></script>
+<script src="/assets/js/main.1d839ebe.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -124,7 +124,8 @@ A node which fits in one line (up to 60 characters) is always shown whole.</p>
 <blockquote>
 <p><code>optional</code> <strong>fillOnCreate?</strong>: <a class="" href="/docs/api/Common/type-aliases/FillOnCreateFunction/"><code>FillOnCreateFunction</code></a></p>
 </blockquote>
-<p>Called on the backend when the record is saved to a database. Value returned by <code>fillOnCreate</code> will be saved to the database.</p>
+<p>Called on the backend when the record is saved to a database. Value returned by <code>fillOnCreate</code> will be saved to the database.
+A create request may pass its own value only when <code>allowModifyWhenNotShowInCreate</code> is set, then <code>fillOnCreate</code> is not called.</p>
 <hr>
 <h3 class="anchor anchorTargetStickyNavbar_DKcC" id="filteroptions">filterOptions?<a href="#filteroptions" class="hash-link" aria-label="Direct link to filterOptions?" title="Direct link to filterOptions?" translate="no">​</a></h3>
 <blockquote>
