@@ -1,0 +1,1 @@
+import{E as e,g as t,l as n}from"./runtime-core.esm-bundler-C1t3Jewh.js";import{t as r}from"./Skeleton-5STPLA5h.js";var i=t({__name:`skeleton-video`,setup(t){return(t,i)=>(e(),n(r,{type:`video`,class:`w-full h-40`}))}});export{i as default};

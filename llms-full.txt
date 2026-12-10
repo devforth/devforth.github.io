@@ -9,7 +9,7 @@ This file contains all documentation content in a single document following the 
 This page provides a step-by-step guide to quickly get started with AdminForth using the `adminforth` CLI.
 You will learn how to set up a new project using the `adminforth create-app` command and explore AdminForth’s fundamentals.
 
-> 👆 For setup example without CLI check out [Hello World without CLI](./01-helloWorld.md)
+> 👆 For setup example without CLI check out [Hello World without CLI](https://adminforth.dev/docs/tutorial/hello-world.md)
 
 ### Prerequisites
 
@@ -2021,7 +2021,7 @@ To format your date fields to display the elapsed time, you can utilize the Rela
 
 #### Enum Badge
 
-Renders the value of a column with `enum` as a badge with the label of its enum option. Give a variant to the values which should stand out, the other values get the `default` one. Variants are `default`, `success`, `warning`, `danger`, `accent` and `muted`, the same as of the AFCL [Badge](./15-afcl/03-dataDisplay.md#badge). Empty values render as an empty cell.
+Renders the value of a column with `enum` as a badge with the label of its enum option. Give a variant to the values which should stand out, the other values get the `default` one. Variants are `default`, `success`, `warning`, `danger`, `accent` and `muted`, the same as of the AFCL [Badge](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#badge). Empty values render as an empty cell.
 
 ```ts title='./resources/orders.ts'
   columns: [
@@ -2302,7 +2302,7 @@ columns: [
  This field will be displayed in show and list views with custom component `CountryFlag.vue`.
 
 :::tip Enriching a virtual column from a hook
-If you fill a virtual column from a hook (e.g. [`afterDatasourceResponse`](./04-hooks.md#modify-record-after-it-is-returned-from-database)) instead of a custom component, write the enriched value into a field with **the same name as the virtual column**. This keeps the value addressable by column name everywhere — most importantly, the [Agent plugin](/docs/tutorial/Plugins/agent/) selects records by column name, so a mismatched field name makes it select the (empty) virtual column and miss your enriched data.
+If you fill a virtual column from a hook (e.g. [`afterDatasourceResponse`](https://adminforth.dev/docs/tutorial/Customization/hooks.md#modify-record-after-it-is-returned-from-database)) instead of a custom component, write the enriched value into a field with **the same name as the virtual column**. This keeps the value addressable by column name everywhere — most importantly, the [Agent plugin](/docs/tutorial/Plugins/agent/) selects records by column name, so a mismatched field name makes it select the (empty) virtual column and miss your enriched data.
 :::
  Create file `CountryFlag.vue` in `custom` folder of your project:
 
@@ -2536,14 +2536,14 @@ Hooks are used to:
 - execute something after data were saved or deleted
 - change the query before fetching items from the database
 - modify the fetched data before it is displayed in the list and show
-- prevent the request to db depending on some condition (Better use [allowedActions](./05-limitingAccess.md) for this)
+- prevent the request to db depending on some condition (Better use [allowedActions](https://adminforth.dev/docs/tutorial/Customization/limitingAccess.md) for this)
 
 Every hook is executed when AdminForth frontend (Vue SPA) makes some internal API HTTP request to the backend. Every hook function is always executed only on backend side (Node.js) from the HTTP request handler and allows you to perform some actions before or after the actual request to datasource (database) is made. This is most flexible way to control flow and extend it with custom logic.
 
 Every hook must return one of two objects:
 1) If everything is fine and request flow should be continued hook should return `{ ok: true }`
 2) If for some reason you need to interrupt request flow in hook you should return `{ ok: false, error: 'some error message for user' }`. This is
-handy for access-related tasks, though most of such tasks should be solved with [allowedActions](./05-limitingAccess.md) and not hooks.
+handy for access-related tasks, though most of such tasks should be solved with [allowedActions](https://adminforth.dev/docs/tutorial/Customization/limitingAccess.md) and not hooks.
 
 Every hook is array of async functions, so you can have multiple hooks for one event. 
 For simplicity of course you can specify hook as scalar async function and not as array, but internally it will be anyway converted to array with single element just after app start. Plugins can push new own hooks in front of yours (using `unshift`) or after yours (using `push`). For example audit log plugin adds hooks for registration of all changes in the database.
@@ -2720,7 +2720,7 @@ Also you can use this hook to enrich the returned records list with some additio
 ```
 
 :::tip Name enriched fields after the virtual column
-When you enrich records with extra fields for display, declare a matching [virtual column](./03-virtualColumns.md) and use **the same name** for the field you add in the hook (e.g. add a `priceWithTax` virtual column and write `r.priceWithTax` in the hook). 
+When you enrich records with extra fields for display, declare a matching [virtual column](https://adminforth.dev/docs/tutorial/Customization/virtualColumns.md) and use **the same name** for the field you add in the hook (e.g. add a `priceWithTax` virtual column and write `r.priceWithTax` in the hook). 
 
 Reusing the same name keeps the enriched value tied to a column the rest of AdminForth knows about. In particular, the [Agent plugin](/docs/tutorial/Plugins/agent/) selects records by column name when answering questions — if the hook writes to a different field than the virtual column, the agent selects the (empty) virtual column and never sees your enriched value.
 :::
@@ -2834,7 +2834,7 @@ Here is show request flow:
 
 Important notice: Using hook to filter out list of items for list page or list of items for dropdown makes a lot of sense because gives ability to change filter of database request. However using hook for show page is not reasonable:
 
-First of all it semantically better aligns with using `allowedActions` interface. For this particular case you must use [allowedActions.show](./05-limitingAccess.md#disable-showing-the-resource-based-on-owner)
+First of all it semantically better aligns with using `allowedActions` interface. For this particular case you must use [allowedActions.show](https://adminforth.dev/docs/tutorial/Customization/limitingAccess.md#disable-showing-the-resource-based-on-owner)
 
 Secondly limiting access from this hook will not prevent executing other hooks (e.g. `beforeDatasourceRequest`), when allowedActions check
 always performed before any hooks and any database requests. 
@@ -2847,7 +2847,7 @@ Check all hooks in the [API reference](/docs/api/Back/interfaces/AdminForthResou
 
 ## Limiting actions access
 
-As you might have noticed in diagrams from [adminforth hooks](./04-hooks.md) section of this tutorial, AdminForth checks `options.allowedActions` before executing any action. In this section we will show real-code examples of how to limit access to actions based on user role or record values.
+As you might have noticed in diagrams from [adminforth hooks](https://adminforth.dev/docs/tutorial/Customization/hooks.md) section of this tutorial, AdminForth checks `options.allowedActions` before executing any action. In this section we will show real-code examples of how to limit access to actions based on user role or record values.
 
 Before we start it is worth to mention that callbacks or scalars defined in `allowedActions` are called/parsed not only before actual request but also before displaying buttons in the UI. So first time, when frontend loads any page of resource, it "calls" `allowedActions` to understand whether user has access to each function, and e.g. if it says that user can't delete record, AdminForth will not show delete icon in the UI:
 
@@ -3535,7 +3535,7 @@ If you created the app with the CLI defaults, start it and open `http://localhos
 > },
 > ```
 
-> ☝️ AdminForth does provide own data access facility called [DATA API](./11-dataApi.md) to access data in database. But it is very basic and mostly covers only simple CRUD operations. For complex queries like in this example, it is better to use your own data access code with any ORM. You are free to use any ORM like Prisma, TypeORM, Sequelize, mongoose, or just use raw SQL queries against your tables.
+> ☝️ AdminForth does provide own data access facility called [DATA API](https://adminforth.dev/docs/tutorial/Customization/dataApi.md) to access data in database. But it is very basic and mostly covers only simple CRUD operations. For complex queries like in this example, it is better to use your own data access code with any ORM. You are free to use any ORM like Prisma, TypeORM, Sequelize, mongoose, or just use raw SQL queries against your tables.
 
 Demo:
 
@@ -6524,7 +6524,7 @@ Because rate limits are keyed by client IP, configure `auth.clientIpHeader` when
 ### Password strength
 
 AdminForth allows to set validation RegExp based rules for any field. This can be reused for password strength validation.
-[Getting started](../001-gettingStarted.md) guide suggests you to set next parameters for password field:
+[Getting started](https://adminforth.dev/docs/tutorial/gettingStarted.md) guide suggests you to set next parameters for password field:
 
 ```ts ./index.ts
   minLength: 8,
@@ -6561,7 +6561,7 @@ Also you can add custom rules. For example to prevent popular words:
   ],
 ```
 
-All rules defined in password column will be also delivered to [password reset plugin](../09-Plugins/07-email-password-reset.md) if you are using it to ensure that password reset will also respect same rules.
+All rules defined in password column will be also delivered to [password reset plugin](https://adminforth.dev/docs/tutorial/Plugins/email-password-reset.md) if you are using it to ensure that password reset will also respect same rules.
 
 ### Normalizing identity columns
 
@@ -6618,7 +6618,7 @@ WHERE email <> LOWER(TRIM(email));
 
 Replace `adminuser`, `email`, and `LOWER(TRIM(...))` with the table, column, and database expression that match your configuration. Run this as a tested migration in a maintenance window when identity data is sensitive. The migration and the callback together ensure both existing records and future writes use the same canonical value.
 
-For the complete CRUD behavior, see [Normalize values before saving](./13-standardPagesTuning.md#normalize-values-before-saving).
+For the complete CRUD behavior, see [Normalize values before saving](https://adminforth.dev/docs/tutorial/Customization/standardPagesTuning.md#normalize-values-before-saving).
 
 ### Trusting client IP addresses
 
@@ -8171,7 +8171,7 @@ import AfclPreview from '@site/src/components/AfclPreview';
 
 
 
-Buttons, links and form inputs. Import the components from `@/afcl`, see [AdminForth Components Library](./index.md).
+Buttons, links and form inputs. Import the components from `@/afcl`, see [AdminForth Components Library](https://adminforth.dev/docs/tutorial/Customization/afcl.md).
 
 ### Button
 
@@ -8677,7 +8677,7 @@ import AfclPreview from '@site/src/components/AfclPreview';
 
 
 
-Blocks which lay out a page, and tooltips, menus and dialogs which open over it. Import the components from `@/afcl`, see [AdminForth Components Library](./index.md).
+Blocks which lay out a page, and tooltips, menus and dialogs which open over it. Import the components from `@/afcl`, see [AdminForth Components Library](https://adminforth.dev/docs/tutorial/Customization/afcl.md).
 
 ### VerticalTabs
 
@@ -9338,7 +9338,7 @@ import AfclPreview from '@site/src/components/AfclPreview';
 
 
 
-Tables and other views of data, and indicators of loading and progress. Import the components from `@/afcl`, see [AdminForth Components Library](./index.md).
+Tables and other views of data, and indicators of loading and progress. Import the components from `@/afcl`, see [AdminForth Components Library](https://adminforth.dev/docs/tutorial/Customization/afcl.md).
 
 ### Table
 
@@ -9883,7 +9883,7 @@ import { Badge } from '@/afcl'
 </div>
 ```
 
-To render values of an enum column as badges in the list or show view, use the [Enum Badge](../02-customFieldRendering.md#enum-badge) renderer.
+To render values of an enum column as badges in the list or show view, use the [Enum Badge](https://adminforth.dev/docs/tutorial/Customization/customFieldRendering.md#enum-badge) renderer.
 
 ### ProgressBar
 
@@ -10033,7 +10033,7 @@ import AfclPreview from '@site/src/components/AfclPreview';
 
 
 
-Charts drawn with ApexCharts. Import the components from `@/afcl`, see [AdminForth Components Library](./index.md).
+Charts drawn with ApexCharts. Import the components from `@/afcl`, see [AdminForth Components Library](https://adminforth.dev/docs/tutorial/Customization/afcl.md).
 
 ### Bar Chart
 
@@ -10862,10 +10862,10 @@ import { Button, Table } from '@/afcl'
 
 Examples are live: each of them renders the code below it with real AFCL components and the default theme.
 
-- [Buttons and Inputs](./01-buttonsAndInputs.md): [Button](./01-buttonsAndInputs.md#button), [Button Group](./01-buttonsAndInputs.md#button-group), [Link](./01-buttonsAndInputs.md#link), [LinkButton](./01-buttonsAndInputs.md#linkbutton), [Select](./01-buttonsAndInputs.md#select), [Input](./01-buttonsAndInputs.md#input), [Code Input](./01-buttonsAndInputs.md#code-input), [Textarea](./01-buttonsAndInputs.md#textarea), [Checkbox](./01-buttonsAndInputs.md#checkbox), [Toggle](./01-buttonsAndInputs.md#toggle), [Date picker](./01-buttonsAndInputs.md#date-picker), [Dropzone](./01-buttonsAndInputs.md#dropzone)
-- [Layout and Overlays](./02-layoutAndOverlays.md): [VerticalTabs](./02-layoutAndOverlays.md#verticaltabs), [Card](./02-layoutAndOverlays.md#card), [Page Header](./02-layoutAndOverlays.md#page-header), [Tooltip](./02-layoutAndOverlays.md#tooltip), [Dialog](./02-layoutAndOverlays.md#dialog-pop-up), [Dialog Panel](./02-layoutAndOverlays.md#dialog-panel), [Dropdown Menu](./02-layoutAndOverlays.md#dropdown-menu), [Modal](./02-layoutAndOverlays.md#modal)
-- [Data Display and Loading](./03-dataDisplay.md): [Table](./03-dataDisplay.md#table), [Json Viewer](./03-dataDisplay.md#json-viewer), [Country Flag](./03-dataDisplay.md#country-flag), [Zoomable Image](./03-dataDisplay.md#zoomable-image), [Badge](./03-dataDisplay.md#badge), [ProgressBar](./03-dataDisplay.md#progressbar), [Skeleton](./03-dataDisplay.md#skeleton), [Spinner](./03-dataDisplay.md#spinner)
-- [Charts](./04-charts.md): [Bar Chart](./04-charts.md#bar-chart), [Area Chart](./04-charts.md#area-chart), [Pie Chart](./04-charts.md#pie-chart), [Treemap Chart](./04-charts.md#treemap-chart), [Mixed Chart](./04-charts.md#mixed-chart)
+- [Buttons and Inputs](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md): [Button](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#button), [Button Group](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#button-group), [Link](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#link), [LinkButton](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#linkbutton), [Select](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#select), [Input](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#input), [Code Input](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#code-input), [Textarea](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#textarea), [Checkbox](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#checkbox), [Toggle](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#toggle), [Date picker](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#date-picker), [Dropzone](https://adminforth.dev/docs/tutorial/Customization/afcl/buttonsAndInputs.md#dropzone)
+- [Layout and Overlays](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md): [VerticalTabs](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md#verticaltabs), [Card](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md#card), [Page Header](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md#page-header), [Tooltip](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md#tooltip), [Dialog](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md#dialog-pop-up), [Dialog Panel](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md#dialog-panel), [Dropdown Menu](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md#dropdown-menu), [Modal](https://adminforth.dev/docs/tutorial/Customization/afcl/layoutAndOverlays.md#modal)
+- [Data Display and Loading](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md): [Table](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#table), [Json Viewer](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#json-viewer), [Country Flag](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#country-flag), [Zoomable Image](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#zoomable-image), [Badge](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#badge), [ProgressBar](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#progressbar), [Skeleton](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#skeleton), [Spinner](https://adminforth.dev/docs/tutorial/Customization/afcl/dataDisplay.md#spinner)
+- [Charts](https://adminforth.dev/docs/tutorial/Customization/afcl/charts.md): [Bar Chart](https://adminforth.dev/docs/tutorial/Customization/afcl/charts.md#bar-chart), [Area Chart](https://adminforth.dev/docs/tutorial/Customization/afcl/charts.md#area-chart), [Pie Chart](https://adminforth.dev/docs/tutorial/Customization/afcl/charts.md#pie-chart), [Treemap Chart](https://adminforth.dev/docs/tutorial/Customization/afcl/charts.md#treemap-chart), [Mixed Chart](https://adminforth.dev/docs/tutorial/Customization/afcl/charts.md#mixed-chart)
 
 ---
 
@@ -11678,7 +11678,7 @@ const adapter = new EmailAdapterSmtp({
 });
 ```
 
-Pass the adapter to a plugin that sends emails, for example [Email password reset](../09-Plugins/07-email-password-reset.md).
+Pass the adapter to a plugin that sends emails, for example [Email password reset](https://adminforth.dev/docs/tutorial/Plugins/email-password-reset.md).
 
 Optional settings:
 
@@ -11860,7 +11860,7 @@ new AdminForthAdapterS3Storage({
 }),
 ```
 
-The option is available since `@adminforth/storage-adapter-amazon-s3` 1.3.0. Before turning it on, update `@adminforth/bulk-ai-flow`, `@adminforth/markdown`, `@adminforth/rich-editor` and `@adminforth/oauth`: their older versions send the type reported by the browser, and the upload fails when it differs from the one picked by the extension. Your own code that uploads files to the URL from the [upload plugin API](../09-Plugins/05-1-upload-api.md) has to send the `contentType` returned with the URL as well. While the option is off, the adapter logs a warning on start. It will be on by default in the next major version.
+The option is available since `@adminforth/storage-adapter-amazon-s3` 1.3.0. Before turning it on, update `@adminforth/bulk-ai-flow`, `@adminforth/markdown`, `@adminforth/rich-editor` and `@adminforth/oauth`: their older versions send the type reported by the browser, and the upload fails when it differs from the one picked by the extension. Your own code that uploads files to the URL from the [upload plugin API](https://adminforth.dev/docs/tutorial/Plugins/05-1-upload-api.md) has to send the `contentType` returned with the URL as well. While the option is off, the adapter logs a warning on start. It will be on by default in the next major version.
 
 ### S3 compatible adapter
 ```bash
@@ -11904,10 +11904,10 @@ If you don't want to use a key/value adapter and you don't need to clean up file
 
 Since the adapter uses a key/value adapter to store keys for deletion, it is important to use persistent storage, so the data will be safe:
 
-- (⛔️) [RAM adapter](07-key-value-adapters.md#ram-adapter) - not recommended, because after an admin process restart (e.g. redeployment) all data and orphan file tracking info will be lost (and files will not be cleaned up)
-- (✅) [LevelDB adapter](07-key-value-adapters.md#leveldb-adapter) - can be used, but you need to set up persistent storage in your Docker container by monting leveldb data directory into a volume, so data won't be lost between restarts
-- (✅✅) [Redis adapter](07-key-value-adapters.md#redis-adapter) - Redis itself stores data in RAM memory but modern versions also able to persist it into disk. If you are running Redis in docker we recommend you to ensure that CI/CD pipeline does not force it to restarts during each redeployment, also ensure that you mount `/data` dir into volume. ()
-- (✅✅✅) [Resource adapter](07-key-value-adapters.md#resource-based-adapter) - uses a database to store key/value pairs, so data will be safe between restarts, but you need to create an extra table for this storage. 
+- (⛔️) [RAM adapter](https://adminforth.dev/docs/tutorial/Adapters/key-value-adapters.md#ram-adapter) - not recommended, because after an admin process restart (e.g. redeployment) all data and orphan file tracking info will be lost (and files will not be cleaned up)
+- (✅) [LevelDB adapter](https://adminforth.dev/docs/tutorial/Adapters/key-value-adapters.md#leveldb-adapter) - can be used, but you need to set up persistent storage in your Docker container by monting leveldb data directory into a volume, so data won't be lost between restarts
+- (✅✅) [Redis adapter](https://adminforth.dev/docs/tutorial/Adapters/key-value-adapters.md#redis-adapter) - Redis itself stores data in RAM memory but modern versions also able to persist it into disk. If you are running Redis in docker we recommend you to ensure that CI/CD pipeline does not force it to restarts during each redeployment, also ensure that you mount `/data` dir into volume. ()
+- (✅✅✅) [Resource adapter](https://adminforth.dev/docs/tutorial/Adapters/key-value-adapters.md#resource-based-adapter) - uses a database to store key/value pairs, so data will be safe between restarts, but you need to create an extra table for this storage. 
 
 Please note that one adapter instance can be also reused for any other purposes or plugins, so if your application need KV adapter to multiple purposes, you can instantiate it once in dedicated utility file and reuse this instance in other places. Internally each KV method exposes 'collection' parameter which allows to separate data for different purposes or by different plugins. 
 
@@ -12877,7 +12877,7 @@ adminforth version
 **Example Output:**
 
 ```
-AdminForth CLI version: 1.6.2
+AdminForth CLI version: 4.28.3
 ```
 
 ---
@@ -13277,7 +13277,7 @@ The plugin adds a chat surface to the admin UI, keeps session history per admin 
 
 ### Image attachments
 
-Users can paste, attach or drop images (PNG, JPEG, WebP) in the chat, up to 5 per message, and the agent sees them. The images are stored by the [Upload plugin](./05-0-upload.md) on a column of the turns resource.
+Users can paste, attach or drop images (PNG, JPEG, WebP) in the chat, up to 5 per message, and the agent sees them. The images are stored by the [Upload plugin](https://adminforth.dev/docs/tutorial/Plugins/upload.md) on a column of the turns resource.
 
 1. Add a nullable column for the paths of the images to the turns table and describe it as a string array:
 
@@ -13309,7 +13309,7 @@ plugins: [
 ],
 ```
 
-With an S3 storage `strictContentType: true` is required: the browser uploads the image straight to the bucket, and without it any content can be stored under an image name, see [Strict content type](../06-Adapters/04-storage-adapters.md#strict-content-type). The option is available since `@adminforth/storage-adapter-amazon-s3` 1.3.0 and `@adminforth/storage-adapter-s3-compatible` 1.2.0.
+With an S3 storage `strictContentType: true` is required: the browser uploads the image straight to the bucket, and without it any content can be stored under an image name, see [Strict content type](https://adminforth.dev/docs/tutorial/Adapters/storage-adapters.md#strict-content-type). The option is available since `@adminforth/storage-adapter-amazon-s3` 1.3.0 and `@adminforth/storage-adapter-s3-compatible` 1.2.0.
 
 3. Make the turns and checkpoints resources read-only in the admin panel. The agent writes them itself, while create or edit rights on the turns resource would also let admins download any file of its storage through the Upload plugin:
 
@@ -15318,7 +15318,7 @@ import ForeignInlineListPlugin from '@adminforth/foreign-inline-list';
 import { AdminForthResource, AdminForthResourceColumn } from 'adminforth';
 ```
 
-In [Getting Started](<../001-gettingStarted.md>) we created a `'aparts'` resource which has a field `'realtor_id'`.
+In [Getting Started](<https://adminforth.dev/docs/tutorial/gettingStarted.md>) we created a `'aparts'` resource which has a field `'realtor_id'`.
 This field refers to record from `'adminuser'` resource. To remind you, we configured this relation using `foreignResource` setting in the column configuration:
 
 ```typescript title="./resources/apartments.ts"
@@ -15539,7 +15539,7 @@ import AuditLogPlugin from '@adminforth/audit-log';
 import { AdminForthDataTypes } from 'adminforth'
 ```
 
-[Getting Started](<../001-gettingStarted.md>) will be used as base for this example.
+[Getting Started](<https://adminforth.dev/docs/tutorial/gettingStarted.md>) will be used as base for this example.
 
 ### Creating table for storing activity data
 For the first, to track records changes, we need to set up the database and table with certain fields inside where tracked data will be stored.
@@ -15643,7 +15643,7 @@ export default {
 }
 ```
 
-The action is shown as a colored badge by the [Enum Badge](../03-Customization/02-customFieldRendering.md#enum-badge) renderer. The `enum` of the `action` column must list every action which gets logged: a log record with an action out of the `enum` fails validation and is not saved. Add the ids of your [custom actions](#logging-custom-actions), and `import` and `export` if you use the [Import Export](./08-import-export.md) plugin.
+The action is shown as a colored badge by the [Enum Badge](https://adminforth.dev/docs/tutorial/Customization/customFieldRendering.md#enum-badge) renderer. The `enum` of the `action` column must list every action which gets logged: a log record with an action out of the `enum` fails validation and is not saved. Add the ids of your [custom actions](#logging-custom-actions), and `import` and `export` if you use the [Import Export](https://adminforth.dev/docs/tutorial/Plugins/import-export.md) plugin.
 
 Then you need to import `./resources/auditLogs`:
 
@@ -16737,7 +16737,7 @@ And now you can easily update avatar for each user
 ## API
 
 If you wish to reuse Upload plugin for advanced tasks like upload custom files from frontend/backend
- (including presigned frontend upload), see [05-1-upload-api.md](05-1-upload-api.md).
+ (including presigned frontend upload), see [05-1-upload-api.md](https://adminforth.dev/docs/tutorial/Plugins/05-1-upload-api.md).
 
 ---
 
@@ -19600,7 +19600,7 @@ OPENAI_API_KEY=your_key
 
 Add plugin installation to any text or string column.
 
-For example let's add it for title and description in `aparts` resource configuration which we created in [Getting Started](../001-gettingStarted.md) tutorial.
+For example let's add it for title and description in `aparts` resource configuration which we created in [Getting Started](https://adminforth.dev/docs/tutorial/gettingStarted.md) tutorial.
 
 ```ts title="./resources/apartments.ts"
 //diff-add
@@ -19709,7 +19709,7 @@ import { AdminForthDataTypes, AdminForthResourceInput } from 'adminforth';
 import ForeignInlineShowPlugin from '@adminforth/foreign-inline-show';
 ```
 
-In [Getting Started](<../001-gettingStarted.md>) we created a `'aparts'` resource which has a field `'realtor_id'`.
+In [Getting Started](<https://adminforth.dev/docs/tutorial/gettingStarted.md>) we created a `'aparts'` resource which has a field `'realtor_id'`.
 This field refers to record from `'adminuser'` resource. To remind you, we configured this relation using `foreignResource` setting in the column configuration:
 
 ```typescript title="./resources/apartments.ts"
@@ -22991,7 +22991,7 @@ This is useful when several administrators can modify important records, but fin
 
 The plugin stores approval requests in a separate resource. Each request contains the target resource id, target record id, action type, request status, user who initiated the change, optional responder, old/new record data, and extra request metadata.
 
-[Getting Started](../001-gettingStarted.md) will be used as the base for this example. The protected resource example below extends the `aparts` resource created in the Getting Started tutorial.
+[Getting Started](https://adminforth.dev/docs/tutorial/gettingStarted.md) will be used as the base for this example. The protected resource example below extends the `aparts` resource created in the Getting Started tutorial.
 
 ### Installation
 
@@ -24044,7 +24044,7 @@ new AuditLogPlugin({
 });
 ```
 
-MCP actions store the agent, version, and auth secret name, for example `codex@1.2.3 | Production Codex`. Actions from `@adminforth/agent` store `af-agent`. Regular user actions leave the field empty. If the mapping is omitted, Audit Log behavior remains unchanged. Audit Log shows the value with the logo of the agent, see [Logging actions executed by agents](./04-AuditLog.md#logging-actions-executed-by-agents).
+MCP actions store the agent, version, and auth secret name, for example `codex@1.2.3 | Production Codex`. Actions from `@adminforth/agent` store `af-agent`. Regular user actions leave the field empty. If the mapping is omitted, Audit Log behavior remains unchanged. Audit Log shows the value with the logo of the agent, see [Logging actions executed by agents](https://adminforth.dev/docs/tutorial/Plugins/audit-log.md#logging-actions-executed-by-agents).
 
 ---
 
@@ -25520,7 +25520,7 @@ With this approach, AdminForth never connects to the database and never even kno
 Why do this?
 
 - Your API may enforce additional constraints or validation rules.
-- You can precisely log all operations using your own logging or audit systems. (The built-in [Audit Log](../09-Plugins/04-AuditLog.md) tracks data modifications only and does not log read operations.)
+- You can precisely log all operations using your own logging or audit systems. (The built-in [Audit Log](https://adminforth.dev/docs/tutorial/Plugins/audit-log.md) tracks data modifications only and does not log read operations.)
 - Your API may contain custom logic, such as distributed workflows or complex data-modification rules.
 
 To implement this, you need to extend the data connector class and implement a small set of methods responsible for data access and mutations.
@@ -25537,7 +25537,7 @@ We will build:
 2. `GraphQLConnector`, which lets AdminForth read and modify these types through the API.
 3. Two AdminForth resources, `customers` and `orders`, which use the connector.
 
-The example extends the app from [Getting Started](../001-gettingStarted.md). The `adminuser` resource stays in `maindb`. It can be moved to your API in the same way, because for AdminForth it is a regular resource.
+The example extends the app from [Getting Started](https://adminforth.dev/docs/tutorial/gettingStarted.md). The `adminuser` resource stays in `maindb`. It can be moved to your API in the same way, because for AdminForth it is a regular resource.
 
 #### GraphQL API
 
@@ -26023,6 +26023,6 @@ Start the admin app with `pnpm start` while the API is running. The Customers an
 
 The connector above covers the list, show, create, edit, and delete pages, filters, and foreign resources. Some features need more:
 
-- `getAggregateWithOriginalTypes` is needed for [aggregations](../03-Customization/11-dataApi.md#get-aggregated-data-from-database).
-- `supportsCompositePrimaryKey = true` and the `pkValues` argument of `updateRecordOriginalValues` and `deleteRecord` are needed for resources with [composite primary keys](../03-Customization/17-compositePrimaryKeys.md).
-- `getAllTables` and `getAllColumnsInTable` are used only by the [`resource`](../07-CLICommands.md#resource) CLI command, which generates resource files from existing tables.
+- `getAggregateWithOriginalTypes` is needed for [aggregations](https://adminforth.dev/docs/tutorial/Customization/dataApi.md#get-aggregated-data-from-database).
+- `supportsCompositePrimaryKey = true` and the `pkValues` argument of `updateRecordOriginalValues` and `deleteRecord` are needed for resources with [composite primary keys](https://adminforth.dev/docs/tutorial/Customization/compositePrimaryKeys.md).
+- `getAllTables` and `getAllColumnsInTable` are used only by the [`resource`](https://adminforth.dev/docs/tutorial/CLICommands.md#resource) CLI command, which generates resource files from existing tables.

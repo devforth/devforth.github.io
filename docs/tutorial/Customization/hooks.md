@@ -8,14 +8,14 @@ Hooks are used to:
 - execute something after data were saved or deleted
 - change the query before fetching items from the database
 - modify the fetched data before it is displayed in the list and show
-- prevent the request to db depending on some condition (Better use [allowedActions](./05-limitingAccess.md) for this)
+- prevent the request to db depending on some condition (Better use [allowedActions](https://adminforth.dev/docs/tutorial/Customization/limitingAccess.md) for this)
 
 Every hook is executed when AdminForth frontend (Vue SPA) makes some internal API HTTP request to the backend. Every hook function is always executed only on backend side (Node.js) from the HTTP request handler and allows you to perform some actions before or after the actual request to datasource (database) is made. This is most flexible way to control flow and extend it with custom logic.
 
 Every hook must return one of two objects:
 1) If everything is fine and request flow should be continued hook should return `{ ok: true }`
 2) If for some reason you need to interrupt request flow in hook you should return `{ ok: false, error: 'some error message for user' }`. This is
-handy for access-related tasks, though most of such tasks should be solved with [allowedActions](./05-limitingAccess.md) and not hooks.
+handy for access-related tasks, though most of such tasks should be solved with [allowedActions](https://adminforth.dev/docs/tutorial/Customization/limitingAccess.md) and not hooks.
 
 Every hook is array of async functions, so you can have multiple hooks for one event. 
 For simplicity of course you can specify hook as scalar async function and not as array, but internally it will be anyway converted to array with single element just after app start. Plugins can push new own hooks in front of yours (using `unshift`) or after yours (using `push`). For example audit log plugin adds hooks for registration of all changes in the database.
@@ -192,7 +192,7 @@ Also you can use this hook to enrich the returned records list with some additio
 ```
 
 :::tip Name enriched fields after the virtual column
-When you enrich records with extra fields for display, declare a matching [virtual column](./03-virtualColumns.md) and use **the same name** for the field you add in the hook (e.g. add a `priceWithTax` virtual column and write `r.priceWithTax` in the hook). 
+When you enrich records with extra fields for display, declare a matching [virtual column](https://adminforth.dev/docs/tutorial/Customization/virtualColumns.md) and use **the same name** for the field you add in the hook (e.g. add a `priceWithTax` virtual column and write `r.priceWithTax` in the hook). 
 
 Reusing the same name keeps the enriched value tied to a column the rest of AdminForth knows about. In particular, the [Agent plugin](/docs/tutorial/Plugins/agent/) selects records by column name when answering questions — if the hook writes to a different field than the virtual column, the agent selects the (empty) virtual column and never sees your enriched value.
 :::
@@ -306,7 +306,7 @@ Here is show request flow:
 
 Important notice: Using hook to filter out list of items for list page or list of items for dropdown makes a lot of sense because gives ability to change filter of database request. However using hook for show page is not reasonable:
 
-First of all it semantically better aligns with using `allowedActions` interface. For this particular case you must use [allowedActions.show](./05-limitingAccess.md#disable-showing-the-resource-based-on-owner)
+First of all it semantically better aligns with using `allowedActions` interface. For this particular case you must use [allowedActions.show](https://adminforth.dev/docs/tutorial/Customization/limitingAccess.md#disable-showing-the-resource-based-on-owner)
 
 Secondly limiting access from this hook will not prevent executing other hooks (e.g. `beforeDatasourceRequest`), when allowedActions check
 always performed before any hooks and any database requests. 

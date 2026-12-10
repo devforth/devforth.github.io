@@ -55,7 +55,7 @@ Because rate limits are keyed by client IP, configure `auth.clientIpHeader` when
 ## Password strength
 
 AdminForth allows to set validation RegExp based rules for any field. This can be reused for password strength validation.
-[Getting started](../001-gettingStarted.md) guide suggests you to set next parameters for password field:
+[Getting started](https://adminforth.dev/docs/tutorial/gettingStarted.md) guide suggests you to set next parameters for password field:
 
 ```ts ./index.ts
   minLength: 8,
@@ -92,7 +92,7 @@ Also you can add custom rules. For example to prevent popular words:
   ],
 ```
 
-All rules defined in password column will be also delivered to [password reset plugin](../09-Plugins/07-email-password-reset.md) if you are using it to ensure that password reset will also respect same rules.
+All rules defined in password column will be also delivered to [password reset plugin](https://adminforth.dev/docs/tutorial/Plugins/email-password-reset.md) if you are using it to ensure that password reset will also respect same rules.
 
 ## Normalizing identity columns
 
@@ -149,7 +149,7 @@ WHERE email <> LOWER(TRIM(email));
 
 Replace `adminuser`, `email`, and `LOWER(TRIM(...))` with the table, column, and database expression that match your configuration. Run this as a tested migration in a maintenance window when identity data is sensitive. The migration and the callback together ensure both existing records and future writes use the same canonical value.
 
-For the complete CRUD behavior, see [Normalize values before saving](./13-standardPagesTuning.md#normalize-values-before-saving).
+For the complete CRUD behavior, see [Normalize values before saving](https://adminforth.dev/docs/tutorial/Customization/standardPagesTuning.md#normalize-values-before-saving).
 
 ## Trusting client IP addresses
 

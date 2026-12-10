@@ -6,7 +6,7 @@ import AfclPreview from '@site/src/components/AfclPreview';
 
 
 
-Blocks which lay out a page, and tooltips, menus and dialogs which open over it. Import the components from `@/afcl`, see [AdminForth Components Library](./index.md).
+Blocks which lay out a page, and tooltips, menus and dialogs which open over it. Import the components from `@/afcl`, see [AdminForth Components Library](https://adminforth.dev/docs/tutorial/Customization/afcl.md).
 
 ## VerticalTabs
 

@@ -1,0 +1,1 @@
+import{E as e,g as t,l as n}from"./runtime-core.esm-bundler-C1t3Jewh.js";import{t as r}from"./Spinner-CUwyXRLn.js";var i=t({__name:`spinner`,setup(t){return(t,i)=>(e(),n(r,{class:`w-10 h-10`}))}});export{i as default};

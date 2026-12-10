@@ -6,7 +6,7 @@ import AfclPreview from '@site/src/components/AfclPreview';
 
 
 
-Buttons, links and form inputs. Import the components from `@/afcl`, see [AdminForth Components Library](./index.md).
+Buttons, links and form inputs. Import the components from `@/afcl`, see [AdminForth Components Library](https://adminforth.dev/docs/tutorial/Customization/afcl.md).
 
 ## Button
 

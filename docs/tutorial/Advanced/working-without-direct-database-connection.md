@@ -11,7 +11,7 @@ With this approach, AdminForth never connects to the database and never even kno
 Why do this?
 
 - Your API may enforce additional constraints or validation rules.
-- You can precisely log all operations using your own logging or audit systems. (The built-in [Audit Log](../09-Plugins/04-AuditLog.md) tracks data modifications only and does not log read operations.)
+- You can precisely log all operations using your own logging or audit systems. (The built-in [Audit Log](https://adminforth.dev/docs/tutorial/Plugins/audit-log.md) tracks data modifications only and does not log read operations.)
 - Your API may contain custom logic, such as distributed workflows or complex data-modification rules.
 
 To implement this, you need to extend the data connector class and implement a small set of methods responsible for data access and mutations.
@@ -28,7 +28,7 @@ We will build:
 2. `GraphQLConnector`, which lets AdminForth read and modify these types through the API.
 3. Two AdminForth resources, `customers` and `orders`, which use the connector.
 
-The example extends the app from [Getting Started](../001-gettingStarted.md). The `adminuser` resource stays in `maindb`. It can be moved to your API in the same way, because for AdminForth it is a regular resource.
+The example extends the app from [Getting Started](https://adminforth.dev/docs/tutorial/gettingStarted.md). The `adminuser` resource stays in `maindb`. It can be moved to your API in the same way, because for AdminForth it is a regular resource.
 
 ### GraphQL API
 
@@ -514,6 +514,6 @@ Start the admin app with `pnpm start` while the API is running. The Customers an
 
 The connector above covers the list, show, create, edit, and delete pages, filters, and foreign resources. Some features need more:
 
-- `getAggregateWithOriginalTypes` is needed for [aggregations](../03-Customization/11-dataApi.md#get-aggregated-data-from-database).
-- `supportsCompositePrimaryKey = true` and the `pkValues` argument of `updateRecordOriginalValues` and `deleteRecord` are needed for resources with [composite primary keys](../03-Customization/17-compositePrimaryKeys.md).
-- `getAllTables` and `getAllColumnsInTable` are used only by the [`resource`](../07-CLICommands.md#resource) CLI command, which generates resource files from existing tables.
+- `getAggregateWithOriginalTypes` is needed for [aggregations](https://adminforth.dev/docs/tutorial/Customization/dataApi.md#get-aggregated-data-from-database).
+- `supportsCompositePrimaryKey = true` and the `pkValues` argument of `updateRecordOriginalValues` and `deleteRecord` are needed for resources with [composite primary keys](https://adminforth.dev/docs/tutorial/Customization/compositePrimaryKeys.md).
+- `getAllTables` and `getAllColumnsInTable` are used only by the [`resource`](https://adminforth.dev/docs/tutorial/CLICommands.md#resource) CLI command, which generates resource files from existing tables.

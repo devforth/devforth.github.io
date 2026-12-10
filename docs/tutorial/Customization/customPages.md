@@ -466,7 +466,7 @@ If you created the app with the CLI defaults, start it and open `http://localhos
 > },
 > ```
 
-> ☝️ AdminForth does provide own data access facility called [DATA API](./11-dataApi.md) to access data in database. But it is very basic and mostly covers only simple CRUD operations. For complex queries like in this example, it is better to use your own data access code with any ORM. You are free to use any ORM like Prisma, TypeORM, Sequelize, mongoose, or just use raw SQL queries against your tables.
+> ☝️ AdminForth does provide own data access facility called [DATA API](https://adminforth.dev/docs/tutorial/Customization/dataApi.md) to access data in database. But it is very basic and mostly covers only simple CRUD operations. For complex queries like in this example, it is better to use your own data access code with any ORM. You are free to use any ORM like Prisma, TypeORM, Sequelize, mongoose, or just use raw SQL queries against your tables.
 
 Demo:
 

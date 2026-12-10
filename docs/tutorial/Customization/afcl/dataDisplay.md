@@ -6,7 +6,7 @@ import AfclPreview from '@site/src/components/AfclPreview';
 
 
 
-Tables and other views of data, and indicators of loading and progress. Import the components from `@/afcl`, see [AdminForth Components Library](./index.md).
+Tables and other views of data, and indicators of loading and progress. Import the components from `@/afcl`, see [AdminForth Components Library](https://adminforth.dev/docs/tutorial/Customization/afcl.md).
 
 ## Table
 
@@ -551,7 +551,7 @@ import { Badge } from '@/afcl'
 </div>
 ```
 
-To render values of an enum column as badges in the list or show view, use the [Enum Badge](../02-customFieldRendering.md#enum-badge) renderer.
+To render values of an enum column as badges in the list or show view, use the [Enum Badge](https://adminforth.dev/docs/tutorial/Customization/customFieldRendering.md#enum-badge) renderer.
 
 ## ProgressBar
 

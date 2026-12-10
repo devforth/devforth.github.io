@@ -17,7 +17,7 @@ import ForeignInlineListPlugin from '@adminforth/foreign-inline-list';
 import { AdminForthResource, AdminForthResourceColumn } from 'adminforth';
 ```
 
-In [Getting Started](<../001-gettingStarted.md>) we created a `'aparts'` resource which has a field `'realtor_id'`.
+In [Getting Started](<https://adminforth.dev/docs/tutorial/gettingStarted.md>) we created a `'aparts'` resource which has a field `'realtor_id'`.
 This field refers to record from `'adminuser'` resource. To remind you, we configured this relation using `foreignResource` setting in the column configuration:
 
 ```typescript title="./resources/apartments.ts"

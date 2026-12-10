@@ -5,7 +5,7 @@
 This page provides a step-by-step guide to quickly get started with AdminForth using the `adminforth` CLI.
 You will learn how to set up a new project using the `adminforth create-app` command and explore AdminForth’s fundamentals.
 
-> 👆 For setup example without CLI check out [Hello World without CLI](./01-helloWorld.md)
+> 👆 For setup example without CLI check out [Hello World without CLI](https://adminforth.dev/docs/tutorial/hello-world.md)
 
 ## Prerequisites
 

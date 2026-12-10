@@ -1,0 +1,1 @@
+import{E as e,d as t,g as n,h as r}from"./runtime-core.esm-bundler-C1t3Jewh.js";import{t as i}from"./Skeleton-5STPLA5h.js";var a={class:`flex flex-col gap-2`},o=n({__name:`skeleton`,setup(n){return(n,o)=>(e(),t(`div`,a,[r(i,{class:`w-full h-4`}),r(i,{class:`w-full h-2`}),r(i,{class:`w-full h-2`}),r(i,{class:`w-full h-2`}),r(i,{class:`w-full h-2`})]))}});export{o as default};

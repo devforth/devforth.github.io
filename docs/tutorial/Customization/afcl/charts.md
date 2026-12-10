@@ -6,7 +6,7 @@ import AfclPreview from '@site/src/components/AfclPreview';
 
 
 
-Charts drawn with ApexCharts. Import the components from `@/afcl`, see [AdminForth Components Library](./index.md).
+Charts drawn with ApexCharts. Import the components from `@/afcl`, see [AdminForth Components Library](https://adminforth.dev/docs/tutorial/Customization/afcl.md).
 
 ## Bar Chart
 

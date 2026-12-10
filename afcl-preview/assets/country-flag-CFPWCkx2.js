@@ -1,0 +1,1 @@
+import{E as e,g as t,l as n}from"./runtime-core.esm-bundler-C1t3Jewh.js";import{t as r}from"./CountryFlag-Di0EDgG3.js";var i=t({__name:`country-flag`,setup(t){return(t,i)=>(e(),n(r,{countryCode:`ua`}))}});export{i as default};

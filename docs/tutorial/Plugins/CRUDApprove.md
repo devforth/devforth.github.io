@@ -19,7 +19,7 @@ This is useful when several administrators can modify important records, but fin
 
 The plugin stores approval requests in a separate resource. Each request contains the target resource id, target record id, action type, request status, user who initiated the change, optional responder, old/new record data, and extra request metadata.
 
-[Getting Started](../001-gettingStarted.md) will be used as the base for this example. The protected resource example below extends the `aparts` resource created in the Getting Started tutorial.
+[Getting Started](https://adminforth.dev/docs/tutorial/gettingStarted.md) will be used as the base for this example. The protected resource example below extends the `aparts` resource created in the Getting Started tutorial.
 
 ## Installation
 
