@@ -192,7 +192,7 @@ export const admin = new AdminForth({
 
 if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: '5mb' }));
 
   initApi(app, admin);
 
@@ -299,6 +299,7 @@ export default {
     allowedActions: {
       edit: allowedForSuperAdmin,
       delete: allowedForSuperAdmin,
+      create: allowedForSuperAdmin,
     },
   },
   columns: [
