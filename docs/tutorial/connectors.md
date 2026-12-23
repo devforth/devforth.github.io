@@ -47,7 +47,7 @@ pnpm add @adminforth/connector-clickhouse
 
 ### Mongo
 ```bash
-pnpm add @adminforth/connector-congo
+pnpm add @adminforth/connector-mongo
 ```
 
 ### Qdrant
