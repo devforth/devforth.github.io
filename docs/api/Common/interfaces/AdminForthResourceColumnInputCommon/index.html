@@ -28,8 +28,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.9f8c556c.css">
-<script src="/assets/js/runtime~main.f68d23c7.js" defer="defer"></script>
-<script src="/assets/js/main.577371df.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.c4c55d1f.js" defer="defer"></script>
+<script src="/assets/js/main.acf89858.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -199,7 +199,7 @@ Cannot be used with masked columns, columns with foreignResource or primary key 
 </blockquote>
 <p>Whether AdminForth will request user to enter unique value during creating or editing record.
 This option causes AdminForth to make a request to database to check if value is unique.
-(Constraints are not used, so for large-tables performance make sure you have unique index in database if you set this option to true)</p>
+(The check and the write are separate, so two requests at the same time can both pass: create a unique index in database, large tables also need it for performance)</p>
 <hr>
 <h3 class="anchor anchorTargetStickyNavbar_DKcC" id="label">label?<a href="#label" class="hash-link" aria-label="Direct link to label?" title="Direct link to label?" translate="no">​</a></h3>
 <blockquote>

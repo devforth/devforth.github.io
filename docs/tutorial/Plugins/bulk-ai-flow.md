@@ -288,7 +288,7 @@ new BulkAiFlowPlugin({
       rateLimit: '3/1h'
     },
   },
-  bulkGenerationRateLimit: "1/1h"
+  rateLimits: { generateImages: '1/1h' },
 }),
 ```
 

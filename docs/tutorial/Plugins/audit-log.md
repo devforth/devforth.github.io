@@ -214,7 +214,7 @@ app.get(`${ADMIN_BASE_URL}/api/dashboard/`,
   admin.express.authorize(
     async (req: IAdminUserExpressRequest, res: express.Response) => {
 
-      admin.getPluginByClassName<AuditLogPlugin>('AuditLogPlugin').logCustomAction({
+      await admin.getPluginByClassName<AuditLogPlugin>('AuditLogPlugin').logCustomAction({
         resourceId: 'aparts',
         recordId: null, // recordId can be null if not applicable
         actionId: 'visitedDashboard', // any random string you want to useto identify this action 
@@ -244,7 +244,7 @@ Add the `actionId` to the `enum` of the `action` column, otherwise the log recor
 
 ## Hiding secret values
 
-Audit log never stores values of `backendOnly` columns. When such a column changes, the log record gets `<hidden value before>` and `<hidden value after>` in place of the old and the new value, so you still see that the value was changed, but not the value itself. This makes `backendOnly` a good fit for API tokens, keys and other secrets.
+Audit log never stores values of columns with `backendOnly: true`. When such a column changes, the log record gets `<hidden value before>` and `<hidden value after>` in place of the old and the new value, so you still see that the value was changed, but not the value itself. This makes `backendOnly` a good fit for API tokens, keys and other secrets.
 
 ```ts title='./resources/apiClients.ts'
 columns: [
@@ -271,6 +271,8 @@ options: {
       name: 'Regenerate token',
       icon: 'lucide:refresh-cw',
       showIn: { showButton: true, showThreeDotsMenu: true },
+      // without `allowed` every user who can see the record could run it
+      allowed: ({ standardAllowedActions }) => standardAllowedActions.edit === true,
       action: async ({ recordId, adminUser, adminforth, extra }) => {
         const { error } = await adminforth.resource('api_clients')
           .asSystem({ adminUser, extra })

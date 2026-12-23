@@ -1603,7 +1603,7 @@ Now our component can read `filler` from `meta` prop:
 //diff-add
     {{ meta.filler }}
     </span>
-    {{ room.square_meter }} m²
+    {{ record.square_meter }} m²
   </div>
 </template>
 
@@ -3001,7 +3001,8 @@ async function canModifyApart({ adminUser, source, meta }: { adminUser: AdminUse
   if (oldRecord.realtor_id !== adminUser.dbUser.id) {
     return "You are not assigned to this apartment and can't edit it";
   }
-  if (newRecord.realtor_id !== oldRecord.realtor_id) {
+  // newRecord has only the fields which are sent to be changed
+  if ('realtor_id' in newRecord && newRecord.realtor_id !== oldRecord.realtor_id) {
     return "You can't change the owner of the apartment";
   }
   return true;
@@ -3379,7 +3380,7 @@ menu: [
 > ☝️ To find icon go to https://icon-sets.iconify.design/lucide/?query=chart, click on icon you like and copy name:
 ![Iconify icon select](image-icon-select.png)
 
-You might notice that in mounted hook page fetches custom endpoint '/api/dashboard-stats'. 
+You might notice that in mounted hook page fetches custom endpoint '/api/dashboard/'. 
 Now we have to define this endpoint in the backend to make our page work:
 
 ### Defining custom API for own page and components
@@ -3405,7 +3406,7 @@ app.get(`${ADMIN_BASE_URL}/api/dashboard/`,
     },
     admin.express.authorize(
       async (req:IAdminUserExpressRequest, res: express.Response) => {
-      const days = req.body.days || 7;
+      const days = Number(req.query.days) || 7;
       const apartsByDays = admin.resource('aparts').dataConnector.client.prepare(
         `SELECT 
           strftime('%Y-%m-%d', created_at) as day, 
@@ -4009,10 +4010,10 @@ Now create file `ApartsPie.vue` in the `custom` folder of your project:
               dataPointSelection: function (event, chartContext, config) {
                 if (config.selectedDataPoints[0].length) {
                   const selectedRoomsCount = data[config.dataPointIndex].rooms;
-                  adminforth.list.setFilter({field: 'number_of_rooms', operator: 'eq', value: selectedRoomsCount});
+                  list.setFilter({field: 'number_of_rooms', operator: 'eq', value: selectedRoomsCount});
                 } else {
                   // clear filter
-                  adminforth.list.setFilter({field: 'number_of_rooms', operator: 'eq', value: undefined});
+                  list.setFilter({field: 'number_of_rooms', operator: 'eq', value: undefined});
                 }
               }
             }
@@ -4045,7 +4046,7 @@ Now create file `ApartsPie.vue` in the `custom` folder of your project:
   
   const data: Ref<any[]> = ref([]);
 
-  const { alert } = useAdminforth(); 
+  const { alert, list } = useAdminforth(); 
 
   const COLORS = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F"]
   const rooms = computed(() => {
@@ -4123,7 +4124,7 @@ import * as z from 'zod';
 
 Install and import Zod before using this pattern: `pnpm add zod` or `npm install zod`, then `import * as z from 'zod';`. `admin.express.withSchema(...)` will convert the Zod schema to OpenAPI for you.
 
-> ☝️ Please note that we are using [Frontend API](/docs/api/FrontendAPI/interfaces/FrontendAPIInterface/) `adminforth.list.setFilter({field: 'number_of_rooms', operator: 'eq', value: selectedRoomsCount});` to set filter when we are located on apartments list page
+> ☝️ Please note that we are using [Frontend API](/docs/api/FrontendAPI/interfaces/FrontendAPIInterface/) `list.setFilter({field: 'number_of_rooms', operator: 'eq', value: selectedRoomsCount});` to set filter when we are located on apartments list page
 
 > ☝️ The outer `admin.express.withSchema(...)` wrapper makes this custom Express route appear in `/api/v1/openapi.json` and `/api-docs`.
 
@@ -4620,7 +4621,7 @@ pnpm i @iconify-prerendered/vue-mdi
 Supported forms:
 - Single component: `pageInjections.list.tableRowReplace = '@@/MyRowRenderer.vue'`
 - Object form with meta: `pageInjections.list.tableRowReplace = { file: '@@/MyRowRenderer.vue', meta: { /* optional */ } }`
-- If an array is provided, the first element is used.
+- An array may contain only one element, with more AdminForth does not start.
 
 Example configuration:
 
@@ -5724,7 +5725,7 @@ Most times you need to refresh the badge from some backend API or hook. To do th
 //diff-add
       itemId: 'postsMenuItem',
       //diff-add
-      badge: async (adminUser: AdminUser, adminForth: IAdminForth) => {
+      badge: async (adminUser: AdminUser, adminforth: IAdminForth) => {
         //diff-add
         const newCount = await adminforth.resource('posts').count(Filters.EQ('verified', false));
         //diff-add
@@ -6080,8 +6081,7 @@ Get user with name 'John' and role not 'SuperAdmin'
 
 ```ts
 const user = await admin.resource('adminuser').get(
-  Filters.EQ('name', 'John'), 
-  Filters.NEQ('role', 'SuperAdmin')
+  [Filters.EQ('name', 'John'), Filters.NEQ('role', 'SuperAdmin')]
 );
 ```
 
@@ -7689,7 +7689,7 @@ Sometimes you might need to create a link that will open the create form with so
 </template>
 
 <script setup lang="ts">
-import { LinkButton } from '@afcl';
+import { LinkButton } from '@/afcl';
 import { useCoreStore } from '@/stores/core';
 import { btoa_function } from '@/utils';
 
@@ -10947,9 +10947,9 @@ import { Tooltip } from '@/afcl';
 
 import type { AdminUser } from '@/types/Common';
 
-const props = defineProps({
+const props = defineProps<{
   adminUser: AdminUser,
-});
+}>();
 
 const totalCost: Ref<number|null> = ref(null);
 let unsubscribePropertyCost: (() => void) | undefined;
@@ -11519,7 +11519,7 @@ should do the following:
 //diff-remove
 const ADMIN_BASE_URL = '';
 //diff-add
-const ADMIN_BASE_URL = '/admin/';
+const ADMIN_BASE_URL = '/admin';
 
 export const admin = new AdminForth({
   baseUrl: ADMIN_BASE_URL,
@@ -11535,7 +11535,7 @@ export const admin = new AdminForth({
 //diff-remove
       - "traefik.http.routers.adminforth.rule=PathPrefix(`/`)"
 //diff-add
-      - "traefik.http.routers.adminforth.rule=PathPrefix(`/admin/`)"
+      - "traefik.http.routers.adminforth.rule=PathPrefix(`/admin`)"
 ```
 
 Redeploy compose.
@@ -12425,6 +12425,8 @@ For Telegram you need both adapters:
 pnpm add @adminforth/chat-surface-adapter-telegram
 pnpm add @adminforth/oauth-adapter-telegram
 ```
+
+Tables and charts are sent as images, which needs a browser on the server: run `pnpm add playwright` and then `pnpm exec playwright install --with-deps chromium`, also in your Dockerfile.
 
 Create a Telegram bot with BotFather and copy the token:
 
@@ -13712,7 +13714,7 @@ pnpm add @adminforth/audio-adapter-openai
     //diff-add
     audioAdapter: new OpenAIAudioAdapter({
       //diff-add
-      apiKey: process.env.OPENAI_API_KEY as string,,
+      apiKey: process.env.OPENAI_API_KEY as string,
       //diff-add
       defaultVoice: 'alloy',
       //diff-add
@@ -14779,7 +14781,7 @@ async function callAdminAPI() {
     body: {
       param: 1,
   // diff-add
-      verificationResult: String(verificationResult)
+      verificationResult
     },
   });
 
@@ -14814,7 +14816,15 @@ app.post(`${ADMIN_BASE_URL}/myCriticalAction`,
       // diff-add
         userPk: adminUser.pk,
       //diff-add
-        extra: {...req.headers, ...req.cookies, response: res},
+        extra: {
+      //diff-add
+          headers: req.headers,
+      //diff-add
+          cookies: (req.headers.cookie ?? '').split('; ').map((cookie: string) => { const [key, value] = cookie.split(/=(.*)/); return { key, value }; }),
+      //diff-add
+          body: req.body, query: req.query, requestUrl: req.url, response: res,
+      //diff-add
+        },
       //diff-add
       });
       // diff-add
@@ -15761,7 +15771,7 @@ app.get(`${ADMIN_BASE_URL}/api/dashboard/`,
   admin.express.authorize(
     async (req: IAdminUserExpressRequest, res: express.Response) => {
 
-      admin.getPluginByClassName<AuditLogPlugin>('AuditLogPlugin').logCustomAction({
+      await admin.getPluginByClassName<AuditLogPlugin>('AuditLogPlugin').logCustomAction({
         resourceId: 'aparts',
         recordId: null, // recordId can be null if not applicable
         actionId: 'visitedDashboard', // any random string you want to useto identify this action 
@@ -15791,7 +15801,7 @@ Add the `actionId` to the `enum` of the `action` column, otherwise the log recor
 
 ### Hiding secret values
 
-Audit log never stores values of `backendOnly` columns. When such a column changes, the log record gets `<hidden value before>` and `<hidden value after>` in place of the old and the new value, so you still see that the value was changed, but not the value itself. This makes `backendOnly` a good fit for API tokens, keys and other secrets.
+Audit log never stores values of columns with `backendOnly: true`. When such a column changes, the log record gets `<hidden value before>` and `<hidden value after>` in place of the old and the new value, so you still see that the value was changed, but not the value itself. This makes `backendOnly` a good fit for API tokens, keys and other secrets.
 
 ```ts title='./resources/apiClients.ts'
 columns: [
@@ -15818,6 +15828,8 @@ options: {
       name: 'Regenerate token',
       icon: 'lucide:refresh-cw',
       showIn: { showButton: true, showThreeDotsMenu: true },
+      // without `allowed` every user who can see the record could run it
+      allowed: ({ standardAllowedActions }) => standardAllowedActions.edit === true,
       action: async ({ recordId, adminUser, adminforth, extra }) => {
         const { error } = await adminforth.resource('api_clients')
           .asSystem({ adminUser, extra })
@@ -16694,7 +16706,6 @@ plugins: [
       //diff-add
       "webm",
       //diff-add
-      "exe",
       //diff-add
       "webp",
       //diff-add
@@ -17318,7 +17329,6 @@ export default {
         "png",
         "gif",
         "webm",
-        "exe",
         "webp",
       ],
       maxFileSize: 1024 * 1024 * 20, // 20MB
@@ -17596,9 +17606,9 @@ If you want create custom header, or want to add some data under input, you can 
   //diff-add
     pageInjection: {
     //diff-add  
-      panelHeader: "@@/YourCustomHeader";
+      panelHeader: "@@/YourCustomHeader.vue",
     //diff-add
-      underInputs: "@@/YourUnderInput";
+      underInputs: "@@/YourUnderInput",
     //diff-add
     }
     ...
@@ -17625,7 +17635,7 @@ There are two export modes:
 If you are exporting light datasets (less than 5 MiB), you can use classic mode. It returns the data in JSON format in the API response.
 You can increase the maximum dataset size with the `classicalUploadLimitMiB` param (5 MiB is the default). But if you set a big limit, the export can consume all the RAM of your server and crash it.
 
-So if you want to export big databases, use the `exportViaUpload` param. It uses the Background Jobs plugin and AWS S3 multipart upload, so it does not overload the server.
+So if you want to export big databases, use the `exportViaUpload` param. It uses the Background Jobs plugin and AWS S3 multipart upload, so it does not overload the server. Only the Amazon S3 adapter (`@adminforth/storage-adapter-amazon-s3`) supports it for now, the S3-compatible and local adapters do not.
 
 ### Installation
 
@@ -17744,7 +17754,7 @@ Hooks and validation of the resource run for every imported row.
 import { Filters } from 'adminforth';
 
 new ImportExport({
-  virtualColumnsToExport: ['owner_email'],
+  columnsToExport: ['id', 'model', 'price', 'owner_email'], // owner_email is virtual
   hooks: {
     export: {
       beforeWrite: async ({ records, adminforth }) => {
@@ -17821,7 +17831,6 @@ export default {
           region: process.env.AWS_REGION as string,
           accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
           secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
-          s3ACL: "public-read"
         })
       }
     }),
@@ -19476,8 +19485,6 @@ plugins: [
       //diff-add
       "webm",
       //diff-add
-      "exe",
-      //diff-add
       "webp",
       //diff-add
     ],
@@ -19709,8 +19716,6 @@ If you want to generate field by your own prompt, you can use `initialPrompt` pr
 //diff-add
       expert: {
 //diff-add
-        stop: ['\n\n'],
-//diff-add
         maxTokens: 500,
 //diff-add
       },
@@ -19718,7 +19723,6 @@ If you want to generate field by your own prompt, you can use `initialPrompt` pr
 ```
 
 > **Note:** `{{title}}` is a placeholder for the value of the field `title`. It will be replaced with the actual value of the field when generating the prompt. You can use any field name from your resource configuration.
-> **Note:** `stop` is a property of the model that tells it when to stop generating text. In this case, we are telling it to stop when it sees `\n\n`.
 
 ---
 
@@ -20302,7 +20306,7 @@ new BulkAiFlowPlugin({
       rateLimit: '3/1h'
     },
   },
-  bulkGenerationRateLimit: "1/1h"
+  rateLimits: { generateImages: '1/1h' },
 }),
 ```
 
@@ -21373,6 +21377,10 @@ export default {
       type: AdminForthDataTypes.STRING,
       enum: [
         {
+          label: 'QUEUED',
+          value: 'QUEUED',
+        },
+        {
           label: 'IN_PROGRESS',
           value: 'IN_PROGRESS',
         },
@@ -21418,7 +21426,7 @@ model jobs {
   id          String @id
   created_at  DateTime
   finished_at DateTime?
-  started_by  String
+  started_by  String?
   name        String
   state       String?
   progress    String
@@ -22383,7 +22391,6 @@ export default {
         "png",
         "gif",
         "webm",
-        "exe",
         "webp",
       ],
       maxFileSize: 1024 * 1024 * 20, // 20MB
@@ -22681,7 +22688,7 @@ icon: lucide:chart-pie
 
 - `label` is the page title and sidebar label.
 - `slug` defines the URL at `/dashboard/<slug>`. It must contain only lowercase letters, numbers, and hyphens, and must be unique.
-- `icon` is an optional [Iconify](https://icon-sets.iconify.design/) icon name used in the sidebar. Remove the field to use the default dashboard icon.
+- `icon` is an optional [Iconify](https://icon-sets.iconify.design/) icon name used in the sidebar. Only icons which are already in the admin panel build are shown, for example one used in the menu of your app. Remove the field to use the default dashboard icon.
 
 Saving a changed slug redirects the browser to the new dashboard URL.
 
@@ -23195,6 +23202,9 @@ export default {
       filter: async ({ adminUser }: any) => {
         return ['superadmin', 'reviewer'].includes(adminUser.dbUser.role);
       },
+      list: async ({ adminUser }: any) => {
+        return ['superadmin', 'reviewer'].includes(adminUser.dbUser.role);
+      },
     },
   },
   plugins: [crudApprovePlugin],
@@ -23318,7 +23328,7 @@ async function sendChangeToApproval({
 //diff-add 
   // later only if a reviewer approves the request.
 //diff-add 
-  return { ok: true, error: "Action sent for manual approval" };
+  return { ok: false, error: "Action sent for manual approval" };
 //diff-add
 }
 
@@ -23395,7 +23405,7 @@ The plugin also calls the protected resource hooks while applying approved chang
 
 ### Protect reviewer access
 
-Who may approve is decided by the `show` permission of the approval resource itself: the plugin resolves `options.allowedActions.show` of the approval resource on every approve and reject request, and rejects the request with `403` if the user is not allowed to see the queue. So the `allowedActions` below is not only a UI matter, it is the actual approval permission and it is enforced on the backend:
+Who may approve is decided by the `show` permission of the approval resource itself: the plugin resolves `options.allowedActions.show` of the approval resource on every approve and reject request, and rejects the request with `403` if the user is not allowed to see the queue. So the `allowedActions` below is not only a UI matter, it is the actual approval permission and it is enforced on the backend. Set `list` too, otherwise every signed-in user can read the requests with the old and new values:
 
 ```ts title="./resources/crud_manual_approve.ts"
 options: {
@@ -23407,6 +23417,9 @@ options: {
       return ['superadmin', 'reviewer'].includes(adminUser.dbUser.role);
     },
     filter: async ({ adminUser }: any) => {
+      return ['superadmin', 'reviewer'].includes(adminUser.dbUser.role);
+    },
+    list: async ({ adminUser }: any) => {
       return ['superadmin', 'reviewer'].includes(adminUser.dbUser.role);
     },
   },
@@ -23544,10 +23557,10 @@ Each approval request stores its `resource_id`, so reviewers can see which resou
 Make sure your protected resource hook returns:
 
 ```ts
-return { ok: false, error: null };
+return { ok: false, error: "Action sent for manual approval" };
 ```
 
-This stops the original mutation and leaves the change pending for review.
+This stops the original mutation and leaves the change pending for review. Users and AI agents see the `error` text, so it should say that the change waits for approval.
 
 #### Approved changes create another approval request
 
@@ -23575,11 +23588,11 @@ Approve and reject controls are shown only for requests with `status = 1`.
 
 #### Approve or reject returns "You are not allowed to ..."
 
-The reviewer did not pass the `canApprove` check, or he is the author of the request himself. Both checks run on the backend for every approve/reject call. See [Protect reviewer access](#protect-reviewer-access).
+The `show` permission of the approval resource does not allow the reviewer to see this request, or he is the author of the request himself. Both checks run on the backend for every approve/reject call. See [Protect reviewer access](#protect-reviewer-access).
 
 #### Reviewers cannot open the approval resource
 
-Check `options.allowedActions` on the approval resource. The examples above allow only users with `superadmin` or `reviewer` role to show and filter approval requests.
+Check `options.allowedActions` on the approval resource. The examples above allow only users with `superadmin` or `reviewer` role to list, show and filter approval requests.
 
 ---
 
@@ -23879,10 +23892,10 @@ The plugin is an OAuth 2.1 authorization server for public clients:
 
 - authorization code flow with PKCE `S256`, with `authorization_code` and `refresh_token` grants;
 - access tokens are valid for 1 hour and are checked against their connection on every request;
-- a refresh token can be used once: every refresh returns a new one;
+- a refresh token is valid for 7 days and can be used once: every refresh returns a new one, so an agent that was not used for 7 days has to sign in again;
 - clients are identified by a [Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/): the `client_id` is an https URL, and the server fetches the client's name and allowed redirect URIs from it. Claude Code (`https://claude.ai/oauth/claude-code-client-metadata`) and Codex work this way. Dynamic Client Registration is not supported, so clients that only support it cannot sign in.
 
-Authorization requests and codes are signed with `ADMINFORTH_SECRET`; only the resulting connections are stored. Changing `ADMINFORTH_SECRET` invalidates pending sign-ins and access tokens; agents get new access tokens with their refresh tokens.
+Authorization requests and codes are signed with `ADMINFORTH_SECRET`; only the resulting connections are stored. Changing `ADMINFORTH_SECRET` invalidates pending sign-ins, access tokens and refresh tokens, so OAuth agents have to sign in again; auth secrets keep working.
 
 The plugin serves these routes:
 
@@ -24759,8 +24772,7 @@ If you run the app from a different working directory, pass an absolute path in 
 ### Limitations
 
 The plugin translates the frontend: strings from `$t()` in the admin SPA, plugins and your custom components.
-Backend translations made with `tr()` (menu labels, backend error messages, `tr` in custom APIs) are not supported yet and are shown as they are written in the config.
-If you need them, use the [i18n plugin](/docs/tutorial/Plugins/i18n/#translations-in-custom-apis).
+Backend texts made with `tr()` (menu labels, backend error messages, `tr` in custom APIs) are translated from the same language files, but `sync` does not collect backend error messages, `tr` texts of custom APIs and the login prompt: add these keys by hand.
 
 ---
 
@@ -24890,7 +24902,7 @@ To install package into frontend component, first of all we have to initialize n
 
 ```bash
 cd af-plugin-chatgpt/custom
-pnpm init -y
+pnpm init
 ```
 
 Now install our dependency:

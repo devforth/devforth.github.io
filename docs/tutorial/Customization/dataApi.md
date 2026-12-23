@@ -135,8 +135,7 @@ Get user with name 'John' and role not 'SuperAdmin'
 
 ```ts
 const user = await admin.resource('adminuser').get(
-  Filters.EQ('name', 'John'), 
-  Filters.NEQ('role', 'SuperAdmin')
+  [Filters.EQ('name', 'John'), Filters.NEQ('role', 'SuperAdmin')]
 );
 ```
 

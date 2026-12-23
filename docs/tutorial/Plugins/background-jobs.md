@@ -100,6 +100,10 @@ export default {
       type: AdminForthDataTypes.STRING,
       enum: [
         {
+          label: 'QUEUED',
+          value: 'QUEUED',
+        },
+        {
           label: 'IN_PROGRESS',
           value: 'IN_PROGRESS',
         },
@@ -145,7 +149,7 @@ model jobs {
   id          String @id
   created_at  DateTime
   finished_at DateTime?
-  started_by  String
+  started_by  String?
   name        String
   state       String?
   progress    String
