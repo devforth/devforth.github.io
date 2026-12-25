@@ -28,8 +28,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.9f8c556c.css">
-<script src="/assets/js/runtime~main.3f99a9af.js" defer="defer"></script>
-<script src="/assets/js/main.8932a996.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.81b45b89.js" defer="defer"></script>
+<script src="/assets/js/main.88e31670.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -90,7 +90,8 @@ depend on whether such user exists or password is correct.</p>
 <p><code>optional</code> <strong>beforeLoginConfirmation?</strong>: <a class="" href="/docs/api/Back/type-aliases/BeforeLoginConfirmationFunction/"><code>BeforeLoginConfirmationFunction</code></a> | <a class="" href="/docs/api/Back/type-aliases/BeforeLoginConfirmationFunction/"><code>BeforeLoginConfirmationFunction</code></a>[]</p>
 </blockquote>
 <p>Function or functions  which will be called before user try to login.
-Each function will resive User object as an argument</p>
+Each function will resive User object as an argument
+If several functions return <code>redirectTo</code> with <code>allowedLogin: true</code>, the page of the first one is used.</p>
 <h4 class="anchor anchorTargetStickyNavbar_DKcC" id="beforelogout">beforeLogout?<a href="#beforelogout" class="hash-link" aria-label="Direct link to beforeLogout?" title="Direct link to beforeLogout?" translate="no">​</a></h4>
 <blockquote>
 <p><code>optional</code> <strong>beforeLogout?</strong>: <a class="" href="/docs/api/Back/type-aliases/BeforeLogoutFunction/"><code>BeforeLogoutFunction</code></a> | <a class="" href="/docs/api/Back/type-aliases/BeforeLogoutFunction/"><code>BeforeLogoutFunction</code></a>[]</p>

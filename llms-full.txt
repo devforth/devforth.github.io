@@ -7090,6 +7090,8 @@ export default {
 }
 ```
 
+Users can change the sorting with a click on a column header. To sort by several columns, hold Ctrl (Cmd on macOS) and click the next header.
+
 #### Default filters
 
 Filters applied when the list opens without filters in the URL:
@@ -14370,6 +14372,8 @@ pnpm makemigration --name add-use2fa ; pnpm migrate:local
 Then in `adminuser.ts`:
 
 ```ts title='./adminuser.ts'
+import { ActionCheckSource, type AdminUser } from 'adminforth';
+
 {
     resourceId: 'adminuser',
     ...
@@ -14390,10 +14394,13 @@ Then in `adminuser.ts`:
           // only superadmin can create users
           return adminUser.dbUser.role === 'superadmin';
         },
-        edit: async ({ adminUser, meta }: { adminUser: AdminUser }) => {
-          // user can modify only his own record
-          const { oldRecord } = meta;
-          return adminUser.dbUser.id === oldRecord.id;
+        edit: async ({ adminUser, source, meta }: { adminUser: AdminUser, source: ActionCheckSource, meta: any }) => {
+          if (source === ActionCheckSource.DisplayButtons) {
+            // a page asks which buttons to show, there is no record yet
+            return true;
+          }
+          // user can modify only his own record, except the role
+          return adminUser.dbUser.id === meta.oldRecord?.id && !('role' in (meta.newRecord ?? {}));
         },
       }
     },
@@ -15602,7 +15609,7 @@ And `prisma migrate`:
 pnpm makemigration --name add-audit-logs ; pnpm migrate:local
 ```
 
-Also to make this code start 
+The log is sorted by `created_at`, so this column must keep milliseconds. Otherwise records written in the same second are listed in random order. The type `DateTime` of Prisma keeps them in SQLite, PostgreSQL and MySQL. If you create the table without Prisma, use `DATETIME(3)` in MySQL and `DATETIME` in SQLite. MySQL columns of type `DATETIME` and SQLite columns of type `TIMESTAMP` or `INT` keep whole seconds only.
 
 ### Setting up the resource and dataSource for plugin
 Logger sets up for all the resources by default. But you can exclude unwanted resources with option "excludeResourceIds". In this example, we'll exclude resource "adminuser" from logging.
@@ -15616,6 +15623,8 @@ Add this code in `auditLogs.ts`:
 import AuditLogPlugin from "@adminforth/audit-log/index.js";
 import { AdminForthDataTypes } from "adminforth";
 import { randomUUID } from "crypto";
+
+const onlySuperAdmin = async ({ adminUser }: any) => adminUser.dbUser.role === 'superadmin';
 
 const actionBadge = {
   file: '@/renderers/EnumBadge.vue',
@@ -15659,6 +15668,9 @@ export default {
   ],
   options: {
     allowedActions: {
+      list: onlySuperAdmin,
+      show: onlySuperAdmin,
+      filter: onlySuperAdmin,
       edit: false,
       delete: false,
       create: false
@@ -15715,6 +15727,8 @@ menu: [
       icon: 'lucide:search',
 //diff-add
       resourceId: 'audit_logs',
+//diff-add
+      visible: (adminUser) => adminUser.dbUser.role === 'superadmin',
 //diff-add
   }
 ]
@@ -20657,6 +20671,7 @@ new UniversalSearchPlugin({
 Notes:
 - The virtual field name (`_universal_search`) and ephemeral behavior are fixed and not configurable.
 - The input does not create visible filters; clearing it removes internal search state.
+- On MySQL and MariaDB `caseSensitive` and `exact` follow the collation of the column. The default collation ignores the letter case, so a search for `US` also finds `us`. Use a `_bin` or `_cs` collation for the column when the case matters.
 
 ### Debounce Behavior
 
