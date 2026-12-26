@@ -82,7 +82,7 @@ CLI options:
 > - MongoDB — `mongodb://localhost:27017/dbname`
 > - Clickhouse — `clickhouse://localhost:8123/dbname`
 > - MySQL — `mysql://user:password@localhost:3306/dbname`
-> - Qdrant - `qdrant://localhost:6333`
+> - Qdrant - `qdrant://localhost:6333`, only for a data source that you add to an app later, `create-app` does not accept it
 
 #### Understand the generated Project Structure
 
@@ -1031,7 +1031,6 @@ model adminuser {
 Create `./prisma.config.ts` and put next content there:
 
 ```ts title="./prisma.config.ts"
-import 'dotenv/config'
 import { defineConfig, env } from 'prisma/config'
 
 export default defineConfig({
@@ -1082,7 +1081,7 @@ Also, for better development experience we recommend to create file `custom/tsco
         "../node_modules/adminforth/dist/spa/node_modules/*"
       ],
       "@@/*": [
-        "."
+        "./*"
       ]
     }
   }
@@ -3757,7 +3756,7 @@ and then you can re-use this component like:
     //diff-add
     <component 
     //diff-add
-      :is="getCustomComponent('@@/JobCustomComponent.vue')" 
+      :is="getCustomComponent({ file: '@@/JobCustomComponent.vue' })" 
       //diff-add
     />
 
@@ -6504,6 +6503,8 @@ In this case users who will check "Remember me" checkbox will be logged in for 7
 ### Login rate limits
 
 AdminForth rate-limits login attempts by client IP using `auth.rateLimit`. Password login, OAuth login, and passkey login use the same configured limits, but each login method has its own independent rate-limit bucket.
+
+The attempts are counted in the memory of each process, and the count starts again after a restart. If you run several instances of the app, divide the numbers by the count of instances or set the limit in your reverse proxy.
 
 By default AdminForth uses:
 
@@ -11091,7 +11092,7 @@ const admin = new AdminForth({
 //diff-add
       if (subject === 'property-cost') {
 //diff-add
-        return param === adminUser.dbUser.id;
+        return param === String(adminUser.dbUser.id);
 //diff-add
       }
 //diff-add
@@ -11287,6 +11288,8 @@ pnpm add @adminforth/connector-mongo
 ```bash
 pnpm add @adminforth/connector-qdrant
 ```
+
+This connector is read only: records cannot be created, edited or deleted, so turn these actions off with [allowedActions](/docs/tutorial/Customization/limitingAccess/). Aggregates do not work either: `aggregate()` and the `aggregate` tool of the agent answer `getAggregateWithOriginalTypes() not implemented for this connector.`, and dashboard widgets that count or sum records show an error.
 
 ### How peer dependency loading works
 
@@ -12664,7 +12667,7 @@ pnpx adminforth create-plugin [--plugin-name <name>]
 
 **Options:**
 
-- **`--plugin-name`**: The name of your new plugin. This becomes the folder name and is used in generated files. If not provided, you'll be prompted.
+- **`--plugin-name`**: The name of your new plugin. It is used in the generated files. If not provided, you'll be prompted.
 
 **Example:**
 
@@ -12674,7 +12677,7 @@ pnpx adminforth create-plugin --plugin-name my-awesome-plugin
 
 **Result:**
 
-Creates a folder with all the necessary files for your plugin and instructions for linking it into an AdminForth project.
+Writes all the necessary files for your plugin into the current folder, so run the command in a new empty folder, and prints instructions for linking the plugin into an AdminForth project.
 
 #### `generate-models`
 
@@ -14485,7 +14488,7 @@ Here is an example:
           //diff-add
           //some critical action
           //diff-add
-          res.json({ ok: "true" });
+          return res.json({ ok: "true" });
         //diff-add
         }
         //diff-add
@@ -14903,9 +14906,6 @@ Popups asking for 2FA do not ask for a second factor during grace period if both
 > Instead we recommend to reducing number of critical operations requiring 2FA by carefully prefiltering them.
 
 > For example when user upgraded to Webauthn (Passkey) and uses Passkey to confirm operation, any of device-controlling attacks has blast radius of single operation only, because Passkey is used per one operation and cannot be reused later without a new user guesture, but when grace period is used, attacker might wait for user to confirm operation once and then perform multiple operations during grace period without 2FA.
-
-> 💡** Interesting fact **: for those of your admins who use TOTP, even without grace period, device controlling attacks have blast radius of multiple operations, because TOTP code can be reused multiple times during its validity period (30 seconds). 
-> This plugin, even when Webauthn is activated, still allows users to confirm any action with TOTP (mainly  to prevent "Lost account" scenarios), but at moment of victim device controlling attack, the negative TOTP's impact will happen only in case if admin enters TOTP code, so if admin uses Passkey at exact operation blast radius is limited to single operation only.
 
 ### Custom label prefix in authenticator app
 
@@ -15415,7 +15415,7 @@ Add to your `'adminuser'` resource configuration the plugin instance:
 //diff-add
           // hide column 'square_meter' from both 'list' and 'filter'
 //diff-add
-          const column = resourceConfig.columns.find((c: AdminForthResourceColumn) => c.name === 'square_meter')!.showIn = { all: false };
+          Object.assign(resourceConfig.columns.find((c: AdminForthResourceColumn) => c.name === 'square_meter')!.showIn!, { list: false, filter: false });
 //diff-add
           resourceConfig.options!.listPageSize = 1;
 //diff-add
@@ -17784,6 +17784,7 @@ new ImportExport({
   hooks: {
     export: {
       beforeWrite: async ({ records, adminforth }) => {
+        if (!records.length) return;
         // one request per batch, not per record
         const owners = await adminforth.resource('users').list(
           Filters.IN('id', records.map((record) => record.owner_id))
@@ -17970,6 +17971,7 @@ export default {
       defaultFieldValues: {
         role: "user",
       },
+      expectedOrigin: process.env.OPEN_SIGHNUP_ORIGIN || 'http://localhost:3500',
       //diff-add
       confirmEmails: {
         //diff-add
@@ -18543,10 +18545,10 @@ Let's rework the bulk action from the [Actions example](/docs/tutorial/Customiza
     await adminforth.resource('aparts').update(recordId, { listed: true });
     return { ok: true, successMessage: 'Marked as listed' };
   },
-  bulkHandler: async ({ recordIds, tr }) => {
+  bulkHandler: async ({ recordIds, adminforth, tr }) => {
     const db = adminforth.resource('aparts').dataConnector.client;
     db.prepare(
-      `UPDATE aparts SET listed = 1 WHERE id IN (${recordIds.map(() => '?').join(',')})`
+      `UPDATE apartments SET listed = 1 WHERE id IN (${recordIds.map(() => '?').join(',')})`
     ).run(...recordIds);
 //diff-remove
     return { ok: true, successMessage: `Marked ${recordIds.length} apartments as listed` };
@@ -19012,7 +19014,7 @@ new OAuthPlugin({
 
 When using OAuth:
 - New users will have their email automatically confirmed (`email_confirmed = true`)
-- Existing users will have their email marked as confirmed upon successful OAuth login
+- Existing users will have their email marked as confirmed when they sign in with a provider account that has the same email
 - The `email_confirmed` field must be a boolean type
 
 ### Open Signup
@@ -19816,8 +19818,8 @@ Add to your `'apartments'` resource configuration the plugin instance:
 
 ![alt text](ForeignInlineShow.png)
 
-> 👆 To make plugin work, the specified resource (defined with `foreignResourceId`) should have one (and only one) column that refers to the current resource on which you add a plugin.
-> In our case we add plugin to `adminuser` resource, so the `aparts` resource should have one column with `foreignResource.resourceId` equal to `adminuser` resourceId.
+> 👆 To make plugin work, the resource on which you add a plugin should have one (and only one) column that refers to the specified resource (defined with `foreignResourceId`).
+> In our case we add plugin to `aparts` resource, so it should have one column with `foreignResource.resourceId` equal to `adminuser` resourceId.
 
 ---
 
@@ -22118,7 +22120,7 @@ npm install @adminforth/auto-remove
 
 Import it into your resource:
 ```ts
-import AutoRemovePlugin from '../../plugins/adminforth-auto-remove/index.js';
+import AutoRemovePlugin from '@adminforth/auto-remove';
 ```
 
 ### Plugin Options
