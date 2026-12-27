@@ -226,7 +226,7 @@ After the resource file is generated, extend it with display and validation sett
 - Apply fillOnCreate to automatically populate fields during creation (e.g., generated IDs or timestamps).
 - Add minLength and maxLength to string fields to enforce input constraints.
 - Use enum to limit fields to predefined values and render them as dropdowns in the UI.
-- Configure allowedActions to control which operations are available for the resource (editing, deleting, viewing, and filtering).
+- Configure allowedActions to control which operations are available for the resource (editing, deleting and viewing) and whether the Filter button is shown.
 
 To properly apply these changes, refer to the example below and adjust the configuration according to your settings
 
@@ -298,6 +298,8 @@ export default {
     },
     {
       name: 'price',
+      //diff-add
+      type: AdminForthDataTypes.DECIMAL,
       showIn: {
         all:true,
       },
@@ -310,6 +312,8 @@ export default {
     },
     {
       name: 'square_meter',
+      //diff-add
+      type: AdminForthDataTypes.FLOAT,
       //diff-add
       label: 'Square',
       //diff-add
@@ -324,6 +328,8 @@ export default {
     },
     {
       name: 'number_of_rooms',
+      //diff-add
+      type: AdminForthDataTypes.INTEGER,
       //diff-add
       allowMinMaxQuery: true,
       showIn: {
@@ -347,6 +353,8 @@ export default {
     {
       name: 'description',
       //diff-add
+      type: AdminForthDataTypes.TEXT,
+      //diff-add
       sortable: false,
       showIn: {
         //diff-remove
@@ -357,6 +365,8 @@ export default {
     },
     {
       name: 'country',
+      //diff-add
+      type: AdminForthDataTypes.STRING,
       showIn: {
         all:true,
       },
@@ -432,6 +442,8 @@ export default {
     {
       name: 'listed',
       //diff-add
+      type: AdminForthDataTypes.BOOLEAN,
+      //diff-add
       required: true,  // will be required on create/edit
       showIn: {
         all:true,
@@ -439,6 +451,8 @@ export default {
     },
     {
       name: 'realtor_id',
+      //diff-add
+      type: AdminForthDataTypes.STRING,
       //diff-add
       foreignResource: {
         //diff-add
@@ -629,8 +643,23 @@ nvm use 24
 mkdir af-hello
 cd af-hello
 pnpm init
-pnpm add adminforth express@^4 @dotenvx/dotenvx @types/express typescript tsx @types/node prisma -D
-npx --yes tsc --init --module NodeNext --target ESNext
+```
+
+Create `./pnpm-workspace.yaml` with the packages which may run their install scripts. Do it before you add packages, because pnpm refuses unknown install scripts:
+
+```yaml title="./pnpm-workspace.yaml"
+allowBuilds:
+  '@prisma/engines': true
+  adminforth: true
+  better-sqlite3: false
+  esbuild: true
+  prisma: true
+```
+
+Then add the packages:
+
+```bash
+pnpm add adminforth @adminforth/connector-sqlite express@^5 zod @dotenvx/dotenvx @types/express typescript tsx @types/node prisma@^7 -D
 ```
 
 ### Environment variables
@@ -685,11 +714,11 @@ Open `package.json` and add the following scripts:
 //diff-add
     "start": "pnpm dev",
 //diff-add
-    "makemigration": "pnpm _env:dev npx --yes prisma migrate dev --create-only",
+    "makemigration": "pnpm _env:dev prisma migrate dev --create-only",
 //diff-add
-    "migrate:local": "pnpm _env:dev npx --yes prisma migrate deploy",
+    "migrate:local": "pnpm _env:dev prisma migrate deploy",
 //diff-add
-    "migrate:prod": "pnpm _env:prod npx --yes prisma migrate deploy",
+    "migrate:prod": "pnpm _env:prod prisma migrate deploy",
 //diff-add
     "_env:dev": "dotenvx run -f .env -f .env.local --",
 //diff-add
@@ -698,24 +727,10 @@ Open `package.json` and add the following scripts:
 //diff-add
   "engines": {
     //diff-add
-    "author": "",
-    //diff-add
     "node": "^22.12.0 || ^24.0.0 || ^26.0.0"
     //diff-add
-  },
+  }
 }
-```
-
-Create `./pnpm-workspace.yaml` and put next content there:
-
-```json title="./pnpm-workspace.yaml"
-onlyBuiltDependencies:
-  - better-sqlite3
-```
-
-Run installation command to apply all dependencies
-```bash
-pnpm install
 ```
 
 ### Setting up AdminForth
@@ -754,8 +769,6 @@ export const admin = new AdminForth({
     brandName: "myadmin",
     title: "myadmin",
 
-    datesFormat: 'DD MMM',
-    timeFormat: 'HH:mm a',
   showBrandNameInSidebar: true,
   showBrandLogoInSidebar: true,
     emptyFieldPlaceholder: '-',
@@ -862,9 +875,9 @@ export function initApi(app: Express, admin: IAdminForth) {
 }
 ```
 
->Install and import Zod before using this pattern: `pnpm add zod` or `npm install zod`, then `import * as z from 'zod';`. `admin.express.withSchema(...)` will convert the Zod schema to OpenAPI for you.
+> `admin.express.withSchema(...)` will convert the Zod schema to OpenAPI for you.
 
-Update `tsconfig.json` file in root directory with following content: 
+Create `tsconfig.json` file in root directory with following content:
 ```ts title="./tsconfig.json"
 {
   "compilerOptions": {
@@ -884,7 +897,6 @@ Create new directory `./resources/adminuser.ts` with following content:
 import AdminForth, { AdminForthDataTypes } from 'adminforth';
 import type { AdminForthResourceInput, AdminForthResource, AdminUser } from 'adminforth';
 import { randomUUID } from 'crypto';
-import { logger } from 'adminforth';
 
 async function allowedForSuperAdmin({ adminUser }: { adminUser: AdminUser }): Promise<boolean> {
   return adminUser.dbUser.role === 'superadmin';
@@ -980,7 +992,6 @@ export default {
     },
     edit: {
       beforeSave: async ({ oldRecord, updates, adminUser, resource }: { oldRecord: any, updates: any, adminUser: AdminUser, resource: AdminForthResource }) => {
-        logger.info(`Updating user, ${updates}`);
         if (oldRecord.id === adminUser.dbUser.id && updates.role) {
           return { ok: false, error: 'You cannot change your own role' };
         }
@@ -1058,12 +1069,15 @@ Open http://localhost:3500 in your browser and login with credentials `adminfort
 
 ### Initializing custom directory
 
-If you are not using CLI, you can create `custom` directory and initialize it with `npm`:
+If you are not using CLI, you can create `custom` directory and initialize it with `pnpm`:
 
 ```bash
 cd ./custom
-npm init -y
+pnpm init
+pnpm install --ignore-workspace
 ```
+
+The last command creates `pnpm-lock.yaml`. AdminForth does not start when this directory has a `package.json` without a lock file.
 
 We will use this directory for all custom components. If you want to call your dir with other name then `custom`, just set [customComponentsDir option](/docs/api/Back/interfaces/AdminForthConfigCustomization/#customcomponentsdir)
 
@@ -1340,8 +1354,7 @@ const admin = new AdminForth({
     singleTheme: "light",
     styles: {
       ...
-      }
-    } 
+    }
   },
   ...
 });
@@ -2003,7 +2016,7 @@ If your field has absolute URLs as text strings you can use `URLs` renderer to r
 
 #### Relative Time
 
-To format your date fields to display the elapsed time, you can utilize the RelativeTime renderer. Empty or invalid values render as an empty cell.
+To format your date fields to display the elapsed time, you can utilize the RelativeTime renderer. Empty or invalid values render as an empty cell. The text is in English in every language of the panel. The tooltip shows the date and time in the `datesFormat` and `timeFormat` of your `customization` config.
 
 ```ts title='./resources/anyResource.ts'
   columns: [
@@ -2348,20 +2361,30 @@ hooks: {
 ...
   list: {
     beforeDatasourceRequest: async ({ query }: { query: any }) => {
-      query.filters = query.filters.map((filter: any) => {
-        // replace apartment_type filter with complex one
-        if (filter.field === 'apartment_type') {
-          if (filter.value === 'luxury') {
-            return Filters.OR(Filters.GTE('square_meter', 80), Filters.GTE('price', 100000));
-          }
-
-          // filter for "base" apartment as default
-          return Filters.AND(Filters.LT('square_meter', 80), Filters.LT('price', 100000));
+      let error = "";
+      const replaceTypeFilter = (filter: any): any => {
+        // requests of the API and of agents can put the filter into AND / OR groups
+        if (filter.subFilters) {
+          return { ...filter, subFilters: filter.subFilters.map(replaceTypeFilter) };
+        }
+        if (filter.field !== 'apartment_type') {
+          return filter;
+        }
+        // they can also use other operators, for example "ne" or "in"
+        if (filter.operator !== 'eq') {
+          error = 'Apartment type can be filtered only with "eq"';
         }
 
-        return filter;
-      });
-      return { ok: true, error: "" };
+        // replace apartment_type filter with complex one
+        if (filter.value === 'luxury') {
+          return Filters.OR(Filters.GTE('square_meter', 80), Filters.GTE('price', 100000));
+        }
+
+        // filter for "base" apartment as default
+        return Filters.AND(Filters.LT('square_meter', 80), Filters.LT('price', 100000));
+      };
+      query.filters = query.filters.map(replaceTypeFilter);
+      return { ok: !error, error };
     },
     ...
   },
@@ -2392,32 +2415,29 @@ columns: [
 ]
 ```
 
-This way, when admin selects, for example, "Luxury" option for "Apartment Type" filter, it will be replace with a more complex "or" filter.
+This way, when admin selects, for example, "Luxury" option for "Apartment Type" filter, it will be replaced with a more complex "or" filter.
 
 #### Custom SQL queries with `insecureRawSQL`
 
 Rarely the set of Filters supported by AdminForth is not enough for your needs.
 In this case you can use `insecureRawSQL` to write your own part of where clause.
 
-However the vital concern that the SQL passed to DB as is, so if you substitute any user inputs it will not be escaped and can lead to SQL injection. To mitigate the issue we recommend using `sqlstring` package which will escape the inputs for you.
-
-```bash
-pnpm i sqlstring
-```
-
-Then you can use it like this:
+The SQL is passed to the DB as is, nothing in it is escaped. Put a value from a request, like `filter.value`, into the SQL only after you have checked that it is one of the values you know:
 
 ```ts title='./resources/apartments.ts'
-import sqlstring from 'sqlstring';
+const knownValues = ['new', 'used'];
 ...
 
   beforeDatasourceRequest: async ({ query }: { query: any }) => {
-    query.filters = query.filters.map((filter: any) => {
-      // replace apartment_type filter with complex one
+    const filters = query.filters ?? [];
+    if (filters.some((f: any) => f.field === 'some_json_b_field' && (f.operator !== 'eq' || !knownValues.includes(f.value)))) {
+      return { ok: false, error: 'This filter value is not supported' };
+    }
+    query.filters = filters.map((filter: any) => {
       if (filter.field === 'some_json_b_field') {
         return {
-          // check if some_json_b_field->'$.some_field' is equal to filter.value
-          insecureRawSQL: `some_json_b_field->>'$.some_field' = ${sqlstring.escape(filter.value)}`,
+          // check if some_field inside of some_json_b_field is equal to filter.value
+          insecureRawSQL: `some_json_b_field->>'some_field' = '${filter.value}'`,
         }
       }
 
@@ -2427,7 +2447,17 @@ import sqlstring from 'sqlstring';
   }
 ```
 
-This example will allow to search for some nested field in JSONB column, however you can use any SQL query here.
+This example will allow to search for some nested field in JSONB column, however you can use any SQL query here. Put a condition with `OR` into parentheses, because it is joined with the other filters by `AND`.
+
+The hook above accepts only the operator `eq`. The filter panel sends `eq` for a text filter only when the column has `filterOptions: { substringSearch: false }`, otherwise it sends `ilike`.
+
+If users may search for any text, do not build SQL from it. Run your own query with bound parameters, collect the ids and pass them with `Filters.IN('id', ids)`. When nothing is found, pass `{ insecureRawSQL: '1 = 0' }` instead, because `Filters.IN` does not accept an empty list for number columns.
+
+JSON syntax differs between databases:
+
+- PostgreSQL: `column->>'some_field'`. The result is always text, so cast it before you compare it with a number: `(column->>'age')::int < 18`.
+- SQLite: `column->>'some_field'`.
+- MySQL: `column->>'$.some_field'`.
 
 #### Custom Mongo queries with `insecureRawNoSQL`
 
@@ -2441,16 +2471,18 @@ Example — filter by nested field using dot-notation:
 ...
 hooks: {
   list: {
-    beforeDatasourceRequest: async ({ query, body }: { query: any, body: any }) => {
-      // Add raw Mongo filter: meta.is_active must equal body.is_active
+    beforeDatasourceRequest: async ({ query }: { query: any }) => {
+      // Add raw Mongo filter: meta.is_active must be true
       query.filters.push({
-        insecureRawNoSQL: { 'meta.is_active': body.is_active },
+        insecureRawNoSQL: { 'meta.is_active': true },
       });
       return { ok: true, error: '' };
     },
   },
 },
 ```
+
+The hook gets the request body as `extra.body`. Check the type of a value from it before you use it in the filter, for example `extra.body.is_active === true`.
 
 You can combine it with other AdminForth filters using AND/OR:
 
@@ -2708,8 +2740,9 @@ Also you can use this hook to enrich the returned records list with some additio
 //diff-add
       afterDatasourceResponse: async ({ response }: { response: any }) => {
 //diff-add
-        response.forEach((r: any) => {  
-          const taxRate = await kvAdapter.getValue('taxRate');
+        const taxRate = Number(await kvAdapter.get('taxRate') ?? 0);
+//diff-add
+        response.forEach((r: any) => {
           r.priceWithTax = r.price * (1 + taxRate);
         });
         return { ok: true, error: "" };
@@ -2823,7 +2856,8 @@ Here is show request flow:
         if (adminUser.dbUser.role === "superadmin") {
           return { ok: true, response };
         }
-        if (response[0].realtor_id.pk !== adminUser.dbUser.id) {
+        const realtor = response[0]?.realtor_id; // null when the apartment has no realtor
+        if ((realtor?.pk ?? realtor) !== adminUser.dbUser.id) {
           return { ok: false, error: "You are not allowed to see this record" };
         }
         return { ok: true, response };
@@ -2833,8 +2867,8 @@ Here is show request flow:
 }
 ```
 
-> 👆 Please note that we use `response[0].realtor_id.pk` because this field has `foreignResource` in column option is set
-> Otherwise you would use  just `response[0].realtor_id`
+> 👆 Please note that `realtor_id` has `foreignResource` in its column options, so the panel gets an object `{ pk, label }` here.
+> In `adminforth.resource('aparts').asUser(adminUser).get(...)` the same field is a plain id, that is why the hook handles both.
 
 Important notice: Using hook to filter out list of items for list page or list of items for dropdown makes a lot of sense because gives ability to change filter of database request. However using hook for show page is not reasonable:
 
@@ -2861,7 +2895,7 @@ As you can see allowedAction callbacks are called in parallel in async manner. H
 
 ### Statically disable some action on resource
 
-You can use `options.allowedActions` on resource to limit access to the resource actions (list, show, create, edit, delete).
+You can use `options.allowedActions` on resource to limit access to the resource actions (list, show, create, edit, delete). The `filter` key only shows or hides the Filter button of the list.
 
 If you want to disable deletion of the resource records for all users:
 
@@ -4264,6 +4298,12 @@ provides a ready-made integration.
 `extra.body`. These parameters belong to the login request; AdminForth does not automatically use
 them to look up users or store them in the session.
 
+When a user confirms a second factor, for example with the [Two-Factor Authentication plugin](/docs/tutorial/Plugins/two-factors-auth/),
+`afterSessionCreated` runs after that step and gets the body of its request, without your parameters.
+Read them in `beforeLoginConfirmation`, which gets the login request also for these users, and store
+them there if you need them later. The login is not complete at that moment. After a direct sign-in
+with a passkey `extra.body` is empty in both hooks.
+
 #### Replacing the login page
 
 :::warning
@@ -5015,7 +5055,7 @@ Here's how to add a custom action:
         
         // Handler function when action is triggered
         action: async ({ recordId, adminUser }) => {
-          logger.info("auto submit", recordId, adminUser);
+          logger.info(`auto submit of ${recordId} by ${adminUser.username}`);
           return { 
             ok: true, 
             successMessage: "Auto submitted" 
@@ -5080,7 +5120,7 @@ If your operation can be expressed more efficiently as a single batched query (e
     await doSomethingBatch(recordIds);
     return { ok: true, successMessage: `Processed ${recordIds.length} records` };
   },
-  // You can still keep `action` for the single-record show/edit buttons
+  // You can still keep `action` for the single-record buttons on the list and show pages
   action: async ({ recordId }) => {
     await doSomething(recordId);
     return { ok: true, successMessage: 'Done' };
@@ -5099,7 +5139,7 @@ If your operation can be expressed more efficiently as a single batched query (e
 | Option | Type | Description |
 |---|---|---|
 | `showIn.bulkButton` | `boolean` | Show as a button in the floating bar which takes the place of the list pagination when rows are checked. |
-| `bulkHandler` | `async ({ recordIds, adminUser, adminforth, resource, response, tr }) => { ok, error?, message? }` | Called with all selected IDs at once. Falls back to calling `action` per record in parallel if omitted. |
+| `bulkHandler` | `async ({ recordIds, adminUser, adminforth, resource, response, tr }) => { ok, error?, successMessage? }` | Called with all selected IDs at once. Falls back to calling `action` per record in parallel if omitted. |
 | `bulkConfirmationMessage` | `string` | Confirmation dialog text shown before the bulk action executes. |
 | `bulkSuccessMessage` | `string` | Success message shown after the bulk operation. Defaults to `"N out of M items processed successfully"`. |
 
@@ -5183,7 +5223,7 @@ Example to generate dynamic URL:
 {
   name: 'View on Google',
   icon: 'lucide:external-link',
-  url: async ({record, recordId, adminUser, resource }) => `https://google.com/search?q=Apartment ${record.title}`,
+  url: ({record, recordId, adminUser, resource }) => `https://google.com/search?q=Apartment ${record.title}`,
   showIn: {
     list: true,
     showButton: true
@@ -5191,13 +5231,13 @@ Example to generate dynamic URL:
 }
 ```
 
-> ☝️ Note: Though url function might be async we recommend to omit long awaits, or ideally don't use them at all, cause slow execution of this hook might be a subject of bottleneck for resource pages rendering. For built actions the async functions would be called in parallel to optimize loading speed.
+> ☝️ The `url` function is called when a user clicks the action, not when the page is rendered. The user waits for it before the address opens.
 
 #### Deep-level redirects.
 
-Using `url` prop described above is recommended way to implementing URL navigation from actions (internal or external), because URLs are rendered into direct anchour tag and support all anchour features (like Open in new tab). 
+Using `url` prop described above is recommended way to implementing URL navigation from actions (internal or external). The action is a button, not a link: a click asks the server for the URL and then opens it. So a middle click or "Copy link" does not work on it.
 
-However, rearely you might also like to decide whether to redirect only after performing some logic (conditionally). This way is not recommended for most of cases, because it is not compatible with action native features (we can't know URL before executing action body):
+However, rearely you might also like to decide whether to redirect only after performing some logic (conditionally):
 
 ```ts
 {
@@ -5366,19 +5406,20 @@ Then execute it from a hook for example:
 
 ```ts title="./resources/apartments.ts"
 hooks: {
-      ...
-      afterSave: async ({ record, adminUser, resource, adminforth }: { record: any, adminUser: AdminUser, resource: AdminForthResource, adminforth: any }) => {
+  edit: {
+    afterSave: async ({ recordId, adminUser, resource, adminforth }: { recordId: any, adminUser: AdminUser, resource: AdminForthResource, adminforth: any }) => {
 
-        await adminforth.runAction({
-          actionId: 'testToggle listedAction',
-          resourceId: resource.resourceId,
-          recordId: record.id,
-          adminUser,
-        });
+      await adminforth.runAction({
+        actionId: 'testToggle listedAction',
+        resourceId: resource.resourceId,
+        recordId,
+        adminUser,
+      });
 
-        return { ok: true };
-      },
+      return { ok: true };
     },
+  },
+},
 ```
 
 runAction() automatically:
@@ -6011,6 +6052,9 @@ audit log entry written after a user changed a record. `adminUser` is optional;
 when it is set, hooks receive it as the user the write is done on behalf of.
 It has only `create`, `update` and `delete`: read hooks scope and shape data for
 a user, so a system read is a plain read with the bare methods.
+A save hook can also stop a system write. On a resource protected by the CRUD
+approve plugin such a write waits for a reviewer or is refused, see
+[Writes from your own code](https://adminforth.dev/docs/tutorial/Plugins/CRUDApprove.md#writes-from-your-own-code).
 
 The bare methods are plain data access for internal bookkeeping: no permission
 checks, no column access rules, no hooks. Writes are still normalized; the
@@ -6027,8 +6071,10 @@ resources, which `admin.deleteResourceRecord` did not.
 
 A denied or failed operation is always visible. `get`, `list`, `count`,
 `aggregate` and `delete` throw, since their return value carries no room for an
-error; `create` and `update` resolve to `{ ok: false, error }`. `delete` returns
-`false` when the record simply did not exist:
+error; `create` and `update` of `asUser()` and `asSystem()` resolve to
+`{ ok: false, error }`. An error of the database itself, for example a duplicate
+primary key, is thrown by every method. `delete` returns `false` when the record
+simply did not exist:
 
 ```ts
 const { ok, error } = await users.asUser(adminUser, { meta }).update(id, updates);
@@ -6040,6 +6086,9 @@ try {
   // ACL denial, cascade failure, or a hook rejection
 }
 ```
+
+The bare `update` does not check that the record exists: it answers `{ ok: true }`
+for an unknown id too. Take `asSystem()` when you need to know.
 
 When the caller has already loaded the record, pass it so it is not loaded
 again. Permission callbacks and save hooks receive it; `asUser()` still checks
@@ -6109,13 +6158,13 @@ const users = await admin.resource('adminuser').list(
 Get 10 oldest users (with highest age):
 
 ```ts
-const users = await admin.resource('adminuser').list([], 10, 0, Sorts.ASC('age'));
+const users = await admin.resource('adminuser').list([], 10, 0, Sorts.DESC('age'));
 ```
 
 Get next page of oldest users:
 
 ```ts
-const users = await admin.resource('adminuser').list([], 10, 10, Sorts.ASC('age'));
+const users = await admin.resource('adminuser').list([], 10, 10, Sorts.DESC('age'));
 ```
 
 Get 10 schools, sort by rating first, then oldest by founded year:
@@ -6140,18 +6189,19 @@ const users = await admin.resource('adminuser').list(
 );
 ```
 
+> ☝️ On Postgres, MySQL, MongoDB, ClickHouse and DuckDB the value of a `DECIMAL` column is text, for example `'10.50'`, so that no digits are lost. Write `Number(record.price)` before you calculate with it, otherwise `+` joins the texts. A sum from `aggregate` can be text for such a column too.
+
 ### Using a raw SQL in queries.
 
 Rarely you might want to add condition for some exotic SQL but still want to keep the rest of API.
 Technically it happened that AdminForth allows you to do this also
 
 ```js
-const minUgcAge = 18;
 const usersWithNoUgcAccess = await admin.resource('adminuser').list(
   [
     Filters.NEQ('role', 'Admin'), 
     {
-       insecureRawSQL: `(user_meta->>'age') < ${sqlstring.escape(minUgcAge)}`
+       insecureRawSQL: `(user_meta->>'age')::int < 18`
     }
 
   ], 15, 0, Sorts.DESC('createdAt')
@@ -6163,12 +6213,14 @@ This will produce next SQL query:
 SELECT *
 FROM "adminuser"
 WHERE "role" != 'Admin'
-  AND (user_meta->>'age') < 18
+  AND (user_meta->>'age')::int < 18
 ORDER BY "createdAt" DESC
 LIMIT 15 OFFSET 0;
 ```
 
 Finds users with age less then 18 from meta field which should be a JSONB field in Postgress.
+
+> ☝️ The SQL is passed to the database as is, nothing in it is escaped. Read [how to use a value from a request safely](https://adminforth.dev/docs/tutorial/Customization/virtualColumns.md#custom-sql-queries-with-insecurerawsql) before you put any variable into it.
 
 ### Create a new item in database
 
@@ -6180,7 +6232,7 @@ Signature:
 }): Promise<any>
 ```
 
-Returns value representing created item with all fields, including fields which were populated with `fillOnCreate`.
+Returns `{ ok, createdRecord, error }`. `createdRecord` is the created item with all fields, including fields which were populated with `fillOnCreate`. A duplicate value in a column with `isUnique` gives `ok: false` and the text in `error`.
 
 Create a new school:
 
@@ -6495,7 +6547,7 @@ new AdminForth({
   auth: {
     rememberMeDuration: '7d' // '7d' for 7 days, '24h' for 24 hours, '30m' for 30 minutes, etc.
   }
-}
+})
 ```
 
 In this case users who will check "Remember me" checkbox will be logged in for 7 days instead of 24 hours.
@@ -6660,7 +6712,7 @@ new AdminForth({
   auth: {
     clientIpHeader: 'CF-Connecting-IP'
   }
-}
+})
 ```
 
 3) Adittionally ensure that your server is only accepting requests from CDN IP addresses (& ranges) and block all other IPs. For Cloudflare this info is here: https://www.cloudflare.com/ips/ . You can set it in firewall e.g. in AWS security group, or in software firewall like UFW. There is even a script which you can use in cron https://github.com/Paul-Reed/cloudflare-ufw (just in case if list of IPs will change in future).
@@ -6863,7 +6915,8 @@ export const admin = new AdminForth({
 
     adminUserAuthorize: [
       async ({ adminUser }) => {
-        if (await sessionsStore.get(`${adminUser.pk}:${adminUser.sessionId}`)) {
+        // agents that use an MCP secret and users of a chat bot have no session
+        if (!adminUser.sessionId || await sessionsStore.get(`${adminUser.pk}:${adminUser.sessionId}`)) {
           return { allowed: true };
         }
         return { allowed: false, error: "Session was revoked" };
@@ -6877,7 +6930,9 @@ export const admin = new AdminForth({
 ```
 
 `sessionId` is the same value which is put into auth JWT, so it is available as `adminUser.sessionId` on every request
-done with this session.
+done with this session. Requests without a login in the browser have no `adminUser.sessionId`: agents connected with the
+[MCP plugin](/docs/tutorial/Plugins/mcp/) and users who write to a chat bot of the [agent plugin](/docs/tutorial/Plugins/agent/).
+Let them pass here and stop them in another place: revoke the agent in **MCP Settings**, delete the connected account of a chat user.
 
 Error thrown from the hook is not caught and aborts response of the login request, so login fails loudly when the session
 can't be stored.
@@ -7026,7 +7081,7 @@ export default {
         fieldGroups: [
           {
             groupName: 'Main info',
-            columns: ['id','title', 'description', 'country']
+            columns: ['id','title', 'description', 'country'],
           //diff-add
             noTitle: true,
           },
@@ -7331,7 +7386,6 @@ export default {
         listPageSize: 10,
       }
     }
-  ]
 ```
 
 #### List Page Size Options
@@ -7360,7 +7414,6 @@ export default {
         },
       }
     }
-  ]
 ```
 ##### How it works
 - listPageSize defines the default number of records per page when the list is opened.
@@ -7389,7 +7442,6 @@ export default {
         listVirtualScrollEnabled: true,
       }
     }
-  ]
 ```
 Additionally, you can configure `options.listBufferSize` to specify the number of rows to buffer for virtual scrolling. The default value is 30 rows.
 
@@ -7403,7 +7455,6 @@ export default {
         listBufferSize: 20,
       }
     }
-  ]
 ```
 
 #### Custom row click action
@@ -7423,7 +7474,6 @@ export default {
         listTableClickUrl: async (record, adminUser, resource) => null,
       }
     }
-  ]
 ```
 
 To open a custom page, return URL to the custom page (can start with https://, or relative adminforth path):
@@ -7843,7 +7893,7 @@ export default {
 
 Doing so, will result in UI displaying each item of the array as a separate input corresponding to `isArray.itemType` on create and edit pages.
 
-`itemType` value can be any of `AdminForthDataTypes` except `JSON` and `TEXT`.
+`itemType` value can be any of `AdminForthDataTypes` except `JSON`.
 
 By default it is forbidden to store duplicate values in an array column. To change that you can add `allowDuplicateItems: true` to `isArray`, like so:
 
@@ -7870,7 +7920,7 @@ export default {
 
 All validation rules, such as `minValue`, `maxValue`, `minLength`, `maxLength` and `validation` will be applied not to array itself but instead to each item.
 
-Note: array columns can not be marked as `masked`, be a `primaryKey` and at the time can not be linked to a foreign resource.
+Note: array columns can not be marked as `masked`, be a `primaryKey` or have a polymorphic `foreignResource`. An array column can hold links to records of one other resource: add [`foreignResource`](#foreign-resources) to the column, then each item is the id of a linked record.
 
 #### Foreign resources
 
@@ -9327,8 +9377,8 @@ function save() {
 ```ts
   closeByClickOutside?: boolean  // Close on click outside of modal (default is true)
   closeByEsc?: boolean // Close on Esc button click (default is true)
-  beforeCloseFunction?: (() => void | Promise<void>) | null // Callback, that will be executed before open
-  beforeOpenFunction?: (() => void | Promise<void>) | null // Callback, that will be executed before close
+  beforeCloseFunction?: (() => void | Promise<void>) | null // Callback, that will be executed before close
+  beforeOpenFunction?: (() => void | Promise<void>) | null // Callback, that will be executed before open
   askForCloseConfirmation?: boolean // Show extra popup to confirm close ( to avoid close by accident)
   closeConfirmationText?: string // Text that will be shown on close confirmation popup
   removeFromDomOnClose?: boolean // Remove modal from DOM on close ( default is false )
@@ -11005,7 +11055,7 @@ hooks: {
 //diff-add
         const totalCost = (await adminforth.resource('aparts').list(Filters.EQ('realtor_id', updates.realtor_id)))
 //diff-add
-          .map((r) => r.price).reduce((a, b) => a + b, 0);
+          .map((r) => Number(r.price)).reduce((a, b) => a + b, 0);
 //diff-add
         adminforth.websocket.publish(`/property-cost/${updates.realtor_id}`, { type: 'message', totalCost });
 //diff-add
@@ -11038,7 +11088,7 @@ const admin = new AdminForth({
 //diff-add
     websocketSubscribed: async (topic, adminUser) => {
 //diff-add
-      const [subject, param] = /^\/(.+?)\/(.+)/.exec(topic)!.slice(1);
+      const [, subject, param] = /^\/(.+?)\/(.+)/.exec(topic) ?? [];
 //diff-add
       if (subject === 'property-cost') {
 //diff-add
@@ -11046,7 +11096,7 @@ const admin = new AdminForth({
 //diff-add
         const totalCost = (await admin.resource('aparts').list(Filters.EQ('realtor_id', userId)))
 //diff-add
-          .map((r) => r.price).reduce((a, b) => a + b, 0);
+          .map((r) => Number(r.price)).reduce((a, b) => a + b, 0);
 //diff-add
         admin.websocket.publish(topic, { type: 'message', totalCost });
 //diff-add
@@ -11086,7 +11136,7 @@ const admin = new AdminForth({
 //diff-add
       }
 //diff-add
-      const [subject, param] = /^\/(.+?)\/(.+)/.exec(topic)!.slice(1);
+      const [, subject, param] = /^\/(.+?)\/(.+)/.exec(topic) ?? [];
 //diff-add
       logger.info(`Websocket user ${adminUser.username} tries to subscribe to topic ${subject} with param ${param}`);
 //diff-add
@@ -11096,9 +11146,9 @@ const admin = new AdminForth({
 //diff-add
       }
 //diff-add
-      // any other events are not allowed
+      // the panel and the plugins use topics too, keep them open for signed-in users
 //diff-add
-      return false;
+      return true;
 //diff-add
     },
     websocketSubscribed:...
@@ -11107,6 +11157,8 @@ const admin = new AdminForth({
 });
   
 ``` 
+
+> ☝️ This function is also asked about the topics of AdminForth itself and of its plugins: `/showPage/...` (live updates of an opened record), `/background-jobs-...` (progress of background jobs), `/translation_progress` (i18n) and `/user2fa/...` (the 2FA prompt which the backend opens). If you refuse them, these features stop working and the user sees no reason why. If you prefer to refuse all unknown topics, allow these ones first.
 
 There is still method to bypass this websocketTopicAuth check by using special topic `/opentopic/`. In other words if topic starts with `/opentopic/` it will be allowed to subscribe by any user bypassing `websocketTopicAuth` call at all.
 Internally AdminForth uses `/opentopic/` for menu badges and possibly for other internal purposes.
@@ -11134,11 +11186,13 @@ Now you can move the check to publish call:
 
 ```typescript title="./index.ts"
 
-admin.websocket.publish(topic, { type: 'message', totalCost }, async (adminUser: AdminUser): Promise<boolean> => {
-  return adminUser.dbUser.id === record.realtor_id;
+admin.websocket.publish(topic, { type: 'message', totalCost }, async (adminUser: AdminUser | null): Promise<boolean> => {
+  return !!adminUser && adminUser.dbUser.id === record.realtor_id;
 });
 
 ```
+
+`adminUser` is `null` when the listener is not signed in, so check it first, as above. A client for which the function fails gets no message.
 
 In this case during publish call it will check all users who subscribed to the topic and do actual publish to only those who are allowed to receive the message. This method requires more CPU resources and generally is not recommended.
 
@@ -11216,8 +11270,9 @@ Composite primary key requires data source connector which knows how to build `W
 several columns. Such connector sets `supportsCompositePrimaryKey = true` and uses `pkValues`
 argument of `updateRecordOriginalValues` and `deleteRecord`.
 
-If connector does not support it, AdminForth fails on startup with explicit error, so you will not get
-silently wrong updates or deletions.
+If connector does not support it, AdminForth logs an error on startup, but the app starts. Records can be
+listed, shown and created, but every update and delete in the admin panel and the Data API fails with explicit
+error instead of silently changing wrong records.
 
 ### Limitations
 
@@ -11254,6 +11309,20 @@ pnpm add @adminforth/connector-mysql
 
 Options of the [mysql2](https://sidorares.github.io/node-mysql2/docs) pool can be passed as query parameters of the datasource URL, for example `connectionLimit` (10 by default). `timezone` is always `Z`, because the connector stores and reads dates in UTC.
 
+Before AdminForth 2.58.2 (May 2026) `DATETIME` and `TIMESTAMP` values were saved in the local time of the Node.js process. If yours did not run in UTC, dates that it saved before that update are shown shifted by its UTC offset. Correct them once, after a backup:
+
+```sql
+-- must return 10:00:00. NULL means that MySQL has no time zone tables, load them first with mysql_tzinfo_to_sql (mariadb-tzinfo-to-sql on MariaDB)
+SELECT CONVERT_TZ('2026-01-01 12:00:00', 'Europe/Kyiv', 'UTC');
+
+UPDATE orders
+SET created_at = CONVERT_TZ(created_at, 'Europe/Kyiv', 'UTC'),
+    updated_at = CONVERT_TZ(updated_at, 'Europe/Kyiv', 'UTC')
+WHERE id <= 1500; -- the last record saved before the update
+```
+
+Leave out records that were edited after the update, and columns that MySQL fills itself, for example with `DEFAULT CURRENT_TIMESTAMP`. If such a column also has `ON UPDATE CURRENT_TIMESTAMP`, set it to its own value in the same query (`changed_at = changed_at`), otherwise MySQL replaces it with the current time. Use the name of the time zone and not a fixed offset like `+02:00`, which is wrong for a part of the year with summer time.
+
 Each pooled connection keeps at most 100 prepared statements (`maxPreparedStatements`). The connector prepares one statement per distinct SQL text, and every page offset, sort or filter shape of a list is a distinct text. Without a limit they pile up until the MySQL server refuses new ones for every app on it (`max_prepared_stmt_count`, 16382 by default). To change the limit, set it in the URL:
 
 ```
@@ -11283,6 +11352,29 @@ pnpm add @adminforth/connector-clickhouse
 ```bash
 pnpm add @adminforth/connector-mongo
 ```
+
+MongoDB has no table schema, so AdminForth can not discover the types. Set `type` on every column that is not `virtual`, also when an example in these docs leaves it out. The same is true for Qdrant.
+
+```ts title="./resources/apartments.ts"
+import { AdminForthDataTypes } from 'adminforth';
+
+...
+columns: [
+  ...
+  { name: 'title', type: AdminForthDataTypes.STRING },
+  { name: 'price', type: AdminForthDataTypes.FLOAT },
+  { name: 'created_at', type: AdminForthDataTypes.DATETIME },
+],
+```
+
+Without a type the log shows `Type is not defined for column ...`, and with `NODE_ENV=production` the app exits at start.
+
+#### DuckDB
+```bash
+pnpm add @adminforth/connector-duckdb
+```
+
+The datasource URL is `duckdb://` and the path of the file, for example `duckdb://./analytics.duckdb`. A file that does not exist is created. DuckDB lets only one process open the file, so run one instance of the app and close other programs that use it. `create-app` does not offer DuckDB, add it as a data source of an existing app.
 
 #### Qdrant
 ```bash
@@ -11354,8 +11446,9 @@ Notes:
 * `discoverFields` should mark every column of table primary key with `primaryKey: true` (in Postgres these are
   columns of the `PRIMARY KEY` constraint), otherwise users have to set it manually in resource config.
 
-If connector does not set `supportsCompositePrimaryKey`, AdminForth throws on startup when it meets a resource
-with composite primary key, instead of silently updating or deleting wrong rows.
+If connector does not set `supportsCompositePrimaryKey`, AdminForth logs an error on startup when it meets a resource
+with composite primary key, but the app starts. Records of such resource can be listed, shown and created, but every
+update and delete in the admin panel and the Data API fails with an error, instead of silently changing wrong rows.
 
 ---
 
@@ -11958,6 +12051,8 @@ This adapter requires key/value adapter. For example, we will be using levelDb a
 pnpm add @adminforth/key-value-adapter-leveldb
 ```
 
+> If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `classic-level: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
+
 1) Go to the [Cloudflare dashboard](https://dash.cloudflare.com/) and create new bucket. Get bucket URL.
 2) Get R2 Access key id and Secret access key
 3) Add in the .env file: 
@@ -11982,7 +12077,7 @@ R2_BUCKET_REGION=auto
     cleanupKeyValueAdapter: new LevelDBKeyValueAdapter({
       // ensure /stores/ folder is a persisted/backed up point, if you running in docker ensure ensure you mount /stores/ as volume
       dbPath: process.env.NODE_ENV === 'production' ? '/stores/cloudflare_r2_storage_keys' : './cloudflare_r2_storage_keys',
-    });,
+    }),
     forcePathStyle: true,
     cleanupCheckInterval: '30m',
     cleanupGracePeriod: '5d'
@@ -12028,6 +12123,8 @@ R2_BUCKET_REGION=auto
 pnpm add @adminforth/storage-adapter-local
 ```
 
+> If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `classic-level: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
+
 Stores files locally on the server filesystem. It is suitable for development or small self-hosted setups, but cloud storage is generally a better production option for reliability and scalability.
 
 ---
@@ -12038,7 +12135,7 @@ Used for AI-powered text completion.
 
 [CompletionAdapter source class](https://github.com/devforth/adminforth/blob/917d897c866975a4aee29273377f2c07cb6ddf81/adminforth/types/adapters/CompletionAdapter.ts#L16)
 
-Feel free to fork and implement other models, including Anthropic, Google Gemini, or any other AI model that supports text completion.
+There are ready adapters for [OpenAI](#openai-responses-completion-adapter), [Google Gemini](#google-gemini-completion-adapter) and [Anthropic](#anthropic-messages-completion-adapter). Feel free to fork one of them and implement any other AI model that supports text completion.
 
 ### Common `complete()` signature
 
@@ -12174,12 +12271,9 @@ new CompletionAdapterOpenAIResponses({
 }),
 ```
 
-If `useCompletionApi` is omitted, the adapter keeps the current default behavior:
+If `useCompletionApi` is omitted, the adapter uses the `responses` API, also with a custom `baseUrl`. A provider without this API needs `useCompletionApi: true`, otherwise every request fails.
 
-- official OpenAI uses the `responses` API
-- custom `baseUrl` providers use the Chat Completions API. 
-
-This is because many OpenAI-compatible providers do not yet support the `responses` API or support it unstably (for example OVH AI Endpoints still - Apr 2026 does not fully support the `responses`, so `useCompletionApi: false` may work unstably there, though you can re-test it by manually enabling it by setting `useCompletionApi: true` and checking if it works).
+Many OpenAI-compatible providers do not yet support the `responses` API or support it unstably (for example OVH AI Endpoints still - Apr 2026 does not fully support the `responses`, so it may work unstably there, though you can re-test it by setting `useCompletionApi: false` and checking if it works).
 Any 3rd-party API providers might have next reasones of pure `responses` API compatibility:
 
 1) If they use vLLM open-source software under the hood they might have outdated version
@@ -12192,6 +12286,8 @@ We recommend you to try responses API first by setting `false` in `useCompletion
 ```bash
 pnpm add @adminforth/completion-adapter-google-gemini
 ```
+
+> If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `protobufjs: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
 
 Integrates AdminForth with Google Gemini models to provide AI-powered completion and conversational features.
 
@@ -12208,6 +12304,27 @@ new CompletionAdapterGoogleGemini({
 ```
 
 You can specify any Gemini model you need. The default is `gemini-3.8-flash`.
+
+### Anthropic Messages Completion Adapter
+
+```bash
+pnpm add @adminforth/completion-adapter-anthropic-messages
+```
+
+Integrates AdminForth with Claude models through the Anthropic Messages API.
+
+```ts
+import CompletionAdapterAnthropicMessages from '@adminforth/completion-adapter-anthropic-messages';
+
+new CompletionAdapterAnthropicMessages({
+  anthropicApiKey: process.env.ANTHROPIC_API_KEY as string,
+  model: 'claude-sonnet-5-5',
+}),
+```
+
+You can specify any Claude model you need. The default is `claude-sonnet-5-5`.
+
+Do not set `temperature`, `top_p` or `top_k` in `extraRequestBodyParameters` of this adapter: the Anthropic API answers such requests with an error 400.
 
 ### Adding extra request body params
 
@@ -12292,6 +12409,8 @@ adapter.set('test-key', 'test-value', 120);
 pnpm add @adminforth/key-value-adapter-leveldb
 ```
 
+> If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `classic-level: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
+
 LevelDB uses disk storage with $O(\log n)$ get complexity. It is a good fit for large or persistent KV datasets that still require fast lookups but do not efficiently fit in RAM. This is a single-process adapter only, so multiple admin processes should not point to the same LevelDB directory.
 
 You can use replicas with isolated disks, but in that case the state will also be isolated between replicas.
@@ -12329,10 +12448,21 @@ model key_values {
 }
 ```
 
+On MySQL:
+- `key` is a reserved word, so give this column another name, for example `entry_key`, in the schema, in the resource and in
+  the `keyField` option of the adapter.
+- Prisma makes a `String` column `VARCHAR(191)`, and a longer value fails the write. Add `@db.Text` to `value`.
+
 2) Apply migration
 ```bash
 pnpm makemigration --name add-adminforth-key-value-tables ; pnpm migrate:local
 ```
+
+> ☝️ MySQL and MariaDB usually compare texts without letter case and accents, so `Photo.png` and `photo.png` would be one key and the second one would replace the first. Add this line to the new migration, or run it on a table that already exists. Keep the current length of the column:
+>
+> ```sql
+> ALTER TABLE `key_values` MODIFY `entry_key` VARCHAR(191) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL;
+> ```
 
 3) Create resource
 
@@ -12946,6 +13076,13 @@ logger.warn("This is warn log");
 logger.error("This is error log");
 ```
 
+To log data together with the text, pass an object as the first argument. Data after the text, as in `console.log`, is not printed. Do not log passwords and tokens:
+
+```ts
+logger.info({ fields: Object.keys(updates) }, 'Updating user');
+logger.error({ err: error }, 'Error saving');
+```
+
 Depending on the active log level, some messages will be filtered out.
 
 ### Changing logging level and debugging the Adminforth SPA
@@ -13206,6 +13343,9 @@ model turns {
 }
 ```
 
+On MySQL Prisma makes a `String` column `VARCHAR(191)`, too short for `prompt` and `response`: a longer one ends
+the turn with an error. Add `@db.Text` to both columns there.
+
 Run migration:
 
 ```bash
@@ -13243,7 +13383,7 @@ globalPlugins: [
   ...
   new AdminForthAgent({
     // optional, can be used to suggest example prompts in the UI
-    // placeholderMessages: async ({ adminUser, httpExtra }) => {
+    // placeholderMessages: async ({ adminUser, headers }) => {
     //   return [
     //     'What is a cars count in SQLite',
     //     'Build average car price by days chart in SQLite',
@@ -13417,7 +13557,7 @@ new AdminForthAgent({
   chatSurfaceAdapters: [
     new TelegramChatSurfaceAdapter({
       botToken: process.env.TELEGRAM_BOT_TOKEN as string,
-      webhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET,
+      webhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET as string,
     }),
   ],
   chatExternalIdentityResource: {
@@ -14090,6 +14230,9 @@ model agent_checkpoints {
 
 The payload fields can be stored as strings. The plugin serializes and deserializes checkpoint JSON on its own. The composite index on `(thread_id, checkpoint_namespace, checkpoint_id)` is recommended because the checkpointer filters rows by these columns.
 
+On MySQL add `@db.LongText` to `checkpoint_payload`, `metadata_payload` and `writes_payload`. Prisma makes a plain `String`
+column `VARCHAR(191)` there, and then every turn fails.
+
 Run migration:
 
 ```bash
@@ -14292,6 +14435,8 @@ And add it to `adminuser.ts`
 //diff-add
             name: 'secret2fa',
 //diff-add
+            type: AdminForthDataTypes.STRING,
+//diff-add
             showIn: { all: false },
 //diff-add
             backendOnly: true,
@@ -14395,6 +14540,7 @@ import { ActionCheckSource, type AdminUser } from 'adminforth';
         ...
         {
             name: 'use2fa',
+            type: AdminForthDataTypes.BOOLEAN,
         }
         ...
     ],
@@ -14480,7 +14626,7 @@ Here is an example:
         const { adminUser } = _req;
         //diff-add
         //diff-add
-        const t2fa = admin.getPluginByClassName('TwoFactorsAuthPlugin');
+        const t2fa = admin.getPluginByClassName<TwoFactorsAuthPlugin>('TwoFactorsAuthPlugin');
         //diff-add
         const verifyResult = await t2fa.verifyAuto(adminUser);
         //diff-add
@@ -14560,11 +14706,11 @@ options: {
         //diff-add
         const t2fa = adminforth.getPluginByClassName<TwoFactorsAuthPlugin>('TwoFactorsAuthPlugin');
         //diff-add
-        const result = await t2fa.verify(extra?.verificationResult, {
+        const result = await t2fa.verify((extra as any)?.verificationResult, {
         //diff-add
           adminUser: adminUser,
         //diff-add
-          userPk: adminUser.pk,
+          userPk: adminUser.pk as string,
         //diff-add
           extra: extra,
         //diff-add
@@ -14652,10 +14798,6 @@ registerSaveInterceptor(async ({ action, values, resource }) => {
   }
   // Pass data to backend; the view will forward extra.confirmationResult to meta.confirmationResult
   return { ok: true, extra: { confirmationResult } };
-  else {
-    throw new Error('No Two-Factor Authentication modal found, please ensure you have latest version of @adminforth/two-factors-auth installed and instantiated on resource');
-  }
-  return { ok: false, error: 'Two-factor authentication code is required' };
 });
 </script>
 
@@ -14681,7 +14823,7 @@ Backend (resource hook verification):
 hooks: {
   edit: {
     beforeSave: async ({ adminUser, adminforth, extra }) => {
-      const t2fa = adminforth.getPluginByClassName('TwoFactorsAuthPlugin');
+      const t2fa = adminforth.getPluginByClassName<TwoFactorsAuthPlugin>('TwoFactorsAuthPlugin');
       if (!t2fa) {
         return { ok: false, error: 'TwoFactorsAuthPlugin is not configured' };
       }
@@ -14693,7 +14835,7 @@ hooks: {
 
       const verifyRes = await t2fa.verify(confirmationResult, {
         adminUser,
-        userPk: adminUser.pk,
+        userPk: adminUser.pk as string,
         extra
       });
       if (!verifyRes || 'error' in verifyRes) {
@@ -14704,7 +14846,7 @@ hooks: {
   },
   create: {
     beforeSave: async ({ adminUser, adminforth, extra }) => {
-      const t2fa = adminforth.getPluginByClassName('TwoFactorsAuthPlugin');
+      const t2fa = adminforth.getPluginByClassName<TwoFactorsAuthPlugin>('TwoFactorsAuthPlugin');
       if (!t2fa) {
         return { ok: false, error: 'TwoFactorsAuthPlugin is not configured' };
       }
@@ -14716,7 +14858,7 @@ hooks: {
 
       const verifyRes = await t2fa.verify(confirmationResult, {
         adminUser,
-        userPk: adminUser.pk,
+        userPk: adminUser.pk as string,
         extra
       });
       if (!verifyRes || 'error' in verifyRes) {
@@ -14967,7 +15109,7 @@ The plugin calls `beforeOtpCheck` before a TOTP code is checked, `onOtpFailed` a
 - `pk`: primary key of the user who entered the code
 - `dbUser`: record of the user from the users resource
 - `adminforth`: AdminForth instance
-- `extra`: HTTP information of the request, e.g. to get the client IP with `adminforth.auth.getClientIp(extra.headers)`. Not passed when `verify` is called without `extra`.
+- `extra`: HTTP information of the request, e.g. to get the client IP with `adminforth.auth.getClientIp(extra!.headers)`. Not passed when `verify` is called without `extra`.
 
 `onOtpFailed` is not called for attempts rejected by the [rate limit](#totp-code-rate-limit) or by [`beforeOtpCheck`](#limit-totp-attempts-by-ip), because the code is not checked then, and for a code which was already used. The code entered while setting up 2FA does not call the hooks either.
 
@@ -14993,17 +15135,19 @@ const MAX_FAILED_OTP_ATTEMPTS = 10;
       twoFaSecretFieldName: 'secret2fa',
       ...
       //diff-add
-      onOtpFailed: async ({ pk, dbUser, adminforth }) => {
+      onOtpFailed: async ({ pk, adminforth }) => {
       //diff-add
-        const failedAttempts = dbUser.failed_otp_attempts + 1;
+        const { failed_otp_attempts } = adminforth.resource('adminuser').dataConnector.client.prepare(
       //diff-add
-        await adminforth.resource('adminuser').update(pk, {
+          'UPDATE adminuser SET failed_otp_attempts = failed_otp_attempts + 1 WHERE id = ? RETURNING failed_otp_attempts'
       //diff-add
-          failed_otp_attempts: failedAttempts,
+        ).get(pk);
       //diff-add
-          is_blocked: failedAttempts >= MAX_FAILED_OTP_ATTEMPTS,
+        if (failed_otp_attempts >= MAX_FAILED_OTP_ATTEMPTS) {
       //diff-add
-        });
+          await adminforth.resource('adminuser').update(pk, { is_blocked: true });
+      //diff-add
+        }
       //diff-add
       },
       //diff-add
@@ -15018,6 +15162,8 @@ const MAX_FAILED_OTP_ATTEMPTS = 10;
       },
     }),
 ```
+
+The counter is increased by one `UPDATE` in the database. The example is for SQLite. With PostgreSQL, write `$1` instead of `?` and run the query with `(await adminforth.resource('adminuser').dataConnector.client.query(sql, [pk])).rows[0]`, which returns the row the same way.
 
 And deny blocked users in `auth.adminUserAuthorize`, which runs on every request with a fresh user record:
 
@@ -15049,14 +15195,14 @@ The [rate limit](#totp-code-rate-limit) of the plugin is counted by user. To lim
 
 An attempt rejected by `beforeOtpCheck` does not count towards `totpRateLimit` of the user. So an attacker whose IP you blocked can't use up the limit of the user they attack and lock the real user out.
 
-For example, to block an IP for 15 minutes after 20 wrong codes from it, counted for all users together, keep the counter in a [key-value adapter](/docs/tutorial/Adapters/key-value-adapters). Use Redis when the app runs in several processes, so they share the counter:
+For example, to block an IP for 15 minutes after 20 wrong codes from it, counted for all users together, keep the counter in Redis, which all processes of the app share (`pnpm add redis`):
 
 ```ts title='./adminuser.ts'
-import RedisKeyValueAdapter from '@adminforth/key-value-adapter-redis';
+import { createClient } from 'redis';
 
 const MAX_FAILED_OTP_ATTEMPTS_PER_IP = 20;
 const FAILED_OTP_ATTEMPTS_TTL_SECONDS = 15 * 60;
-const failedOtpAttemptsByIp = new RedisKeyValueAdapter({ redisUrl: process.env.REDIS_URL });
+const redis = createClient({ url: process.env.REDIS_URL }).on('error', (err) => console.error('Redis error', err));
 
 ...
     new TwoFactorsAuthPlugin ({
@@ -15065,7 +15211,17 @@ const failedOtpAttemptsByIp = new RedisKeyValueAdapter({ redisUrl: process.env.R
       //diff-add
       beforeOtpCheck: async ({ adminforth, extra }) => {
       //diff-add
-        const failedAttempts = Number(await failedOtpAttemptsByIp.get(adminforth.auth.getClientIp(extra.headers)));
+        const ip = adminforth.auth.getClientIp(extra!.headers);
+      //diff-add
+        if (!ip) {
+      //diff-add
+          return { allowed: true };
+      //diff-add
+        }
+      //diff-add
+        if (!redis.isOpen) await redis.connect();
+      //diff-add
+        const failedAttempts = Number(await redis.get(`failed-otp:${ip}`));
       //diff-add
         if (failedAttempts >= MAX_FAILED_OTP_ATTEMPTS_PER_IP) {
       //diff-add
@@ -15079,17 +15235,25 @@ const failedOtpAttemptsByIp = new RedisKeyValueAdapter({ redisUrl: process.env.R
       //diff-add
       onOtpFailed: async ({ adminforth, extra }) => {
       //diff-add
-        const ip = adminforth.auth.getClientIp(extra.headers);
+        const ip = adminforth.auth.getClientIp(extra!.headers);
       //diff-add
-        const failedAttempts = Number(await failedOtpAttemptsByIp.get(ip)) + 1;
+        if (!ip) {
       //diff-add
-        await failedOtpAttemptsByIp.set(ip, String(failedAttempts), FAILED_OTP_ATTEMPTS_TTL_SECONDS);
+          return;
+      //diff-add
+        }
+      //diff-add
+        if (!redis.isOpen) await redis.connect();
+      //diff-add
+        await redis.multi().incr(`failed-otp:${ip}`).expire(`failed-otp:${ip}`, FAILED_OTP_ATTEMPTS_TTL_SECONDS).exec();
       //diff-add
       },
     }),
 ```
 
-Each wrong code sets the counter again with a new TTL, so the counter of an IP expires 15 minutes after its last wrong code. A blocked IP gets no more wrong codes counted, so it is let in again 15 minutes after the block. If you already count failures by user in `onOtpFailed`, as in [Hooks on TOTP check](#hooks-on-totp-check), add the counter by IP to the same hook.
+Redis `INCR` increases the counter in one step, also when the app runs in several processes. Each wrong code sets the TTL again, so the counter of an IP expires 15 minutes after its last wrong code. A blocked IP gets no more wrong codes counted, so it is let in again 15 minutes after the block. If you already count failures by user in `onOtpFailed`, as in [Hooks on TOTP check](#hooks-on-totp-check), add the counter by IP to the same hook.
+
+`getClientIp` returns `null` when the client IP is a private address, e.g. when the app runs behind a proxy which does not send `X-Forwarded-For`. The example then does not count the attempt, because all such clients would share one counter. The limit by user still applies.
 
 The example reads the IP from `extra`. The plugin passes `extra` at login, to the popup verification and to `verifyAuto`; pass it to `t2fa.verify` too when you call it yourself.
 
@@ -15204,6 +15368,7 @@ Next, you need to create a new resource for passkeys:
     columns: [
       {
         name: 'id',
+        type: AdminForthDataTypes.STRING,
         label: 'ID',
         primaryKey: true,
         showIn: { all: false},
@@ -15211,10 +15376,12 @@ Next, you need to create a new resource for passkeys:
       },
       {
         name: 'credential_id',
+        type: AdminForthDataTypes.STRING,
         label: 'Credential ID',
       },
       {
         name: 'user_id',
+        type: AdminForthDataTypes.STRING,
         label: 'User ID',
       },
       {
@@ -15436,6 +15603,39 @@ You can use the `modifyTableResourceConfig` callback to modify which columns to 
 > 👆 To make plugin work, the specified resource (defined with `foreignResourceId`) should have one (and only one) column that refers to the current resource on which you add a plugin.
 > In our case we add plugin to `adminuser` resource, so the `aparts` resource should have one column with `foreignResource.resourceId` equal to `adminuser` resourceId.
 
+### Place the table in a field group
+
+By default the table is shown after the other fields of the show page. If the resource has [field groups](<https://adminforth.dev/docs/tutorial/Customization/standardPagesTuning.md#fields-grouping>), set `placeInGroup` to show the table in one of them:
+
+```ts title="./resources/adminuser.ts"
+{
+    ...
+    resourceId: 'adminuser',
+    options: {
+      showFieldGroups: [
+        { groupName: 'Account', columns: ['email', 'role'] },
+        { groupName: 'Work', columns: ['created_at'] },
+      ],
+    },
+    plugins: [
+      new ForeignInlineListPlugin({
+        foreignResourceId: 'aparts',
+//diff-add
+        placeInGroup: {
+//diff-add
+          name: 'Work',
+//diff-add
+          position: 1,
+//diff-add
+        },
+      }),
+    ],
+}
+```
+
+- `name` is the `groupName` of the group.
+- `position` is the place of the table among the `columns` of the group. `0` puts it first. The number of columns in the group (here `1`) puts it last.
+
 ### Default filters
 
 If you need to add default filters for the foreign resource based on your current record (for example show apartment only from Italy, when user have country Italy), you can use defaultFilters callback:
@@ -15614,6 +15814,9 @@ model audit_logs {
 }
 ```
 
+On MySQL Prisma makes a `String` column `VARCHAR(191)`, too short for `diff`: the change of the record is saved, but
+its log entry fails and the user sees an error. Add `@db.Text` to `diff` there.
+
 And `prisma migrate`:
 
 ```bash
@@ -15646,20 +15849,20 @@ export default {
   dataSource: 'maindb', 
   table: 'audit_logs',
   columns: [
-    { name: 'id', primaryKey: true, required: false, fillOnCreate: ({initialRecord}: any) => randomUUID(),
+    { name: 'id', type: AdminForthDataTypes.STRING, primaryKey: true, required: false, fillOnCreate: ({initialRecord}: any) => randomUUID(),
       showIn: {
         list: false,
         edit: false,
         create: false,
         filter: false,
       } },
-    { name: 'created_at', required: false },
-    { name: 'resource_id', required: false },
-    { name: 'user_id', required: false, 
+    { name: 'created_at', type: AdminForthDataTypes.DATETIME, required: false },
+    { name: 'resource_id', type: AdminForthDataTypes.STRING, required: false },
+    { name: 'user_id', type: AdminForthDataTypes.STRING, required: false,
         foreignResource: {
         resourceId: 'adminuser',
       } },
-    { name: 'action', required: false,
+    { name: 'action', type: AdminForthDataTypes.STRING, required: false,
       enum: [
         { value: 'create', label: 'Create' },
         { value: 'edit', label: 'Edit' },
@@ -15675,7 +15878,7 @@ export default {
         create: false,
         filter: false,
       } },
-    { name: 'record_id', required: false },
+    { name: 'record_id', type: AdminForthDataTypes.STRING, required: false },
   ],
   options: {
     allowedActions: {
@@ -15710,7 +15913,7 @@ Then you need to import `./resources/auditLogs`:
 
 ```ts title="./index.ts"
 //diff-add
-import auditLogsResource from "./resources/auditLogs"
+import auditLogsResource from "./resources/auditLogs.js"
 
 
 ... new AdminForth({
@@ -15765,7 +15968,7 @@ model audit_logs {
 ```ts title='./resources/auditLogs.ts'
 columns: [
   // existing columns...
-  { name: 'executed_by', required: false },
+  { name: 'executed_by', type: AdminForthDataTypes.STRING, required: false },
 ],
 plugins: [
   new AuditLogPlugin({
@@ -15814,7 +16017,7 @@ app.get(`${ADMIN_BASE_URL}/api/dashboard/`,
 Add the `actionId` to the `enum` of the `action` column, otherwise the log record is not saved:
 
 ```ts title='./resources/auditLogs.ts'
-    { name: 'action', required: false,
+    { name: 'action', type: AdminForthDataTypes.STRING, required: false,
       enum: [
         { value: 'create', label: 'Create' },
         { value: 'edit', label: 'Edit' },
@@ -15999,9 +16202,9 @@ Also, update the resource configuration in `./resources/auditLogs.ts`:
     table: 'audit_logs',
     columns: [
       ...
-      { name: 'record_id', required: false },
+      { name: 'record_id', type: AdminForthDataTypes.STRING, required: false },
       //diff-add
-      { name: 'ip_address', required: false },
+      { name: 'ip_address', type: AdminForthDataTypes.STRING, required: false },
     ],
     ...
     plugins: [
@@ -16012,7 +16215,7 @@ Also, update the resource configuration in `./resources/auditLogs.ts`:
           resourceDataColumnName: 'diff',
           resourceUserIdColumnName: 'user_id',
           resourceRecordIdColumnName: 'record_id',
-          resourceCreatedColumnName: 'created_at'
+          resourceCreatedColumnName: 'created_at',
 //diff-add
           resourceIpColumnName: "ip_address",
         }
@@ -16058,18 +16261,20 @@ Update the resource configuration in `./resources/auditLogs.ts`:
     table: 'audit_logs',
     columns: [
       ...
-      { name: 'record_id', required: false },
-      { name: 'ip_address', required: false },
+      { name: 'record_id', type: AdminForthDataTypes.STRING, required: false },
+      { name: 'ip_address', type: AdminForthDataTypes.STRING, required: false },
        //diff-add
       { 
         //diff-add
         name: "country",
         //diff-add
+        type: AdminForthDataTypes.STRING,
+        //diff-add
         required: false,
         //diff-add
         components: {
         //diff-add
-          list: '@/renderers/CountryFlag.vue'
+          list: '@/renderers/CountryFlag.vue',
         //diff-add
           show: '@/renderers/CountryFlag.vue'
         //diff-add
@@ -16086,7 +16291,7 @@ Update the resource configuration in `./resources/auditLogs.ts`:
           resourceDataColumnName: 'diff',
           resourceUserIdColumnName: 'user_id',
           resourceRecordIdColumnName: 'record_id',
-          resourceCreatedColumnName: 'created_at'
+          resourceCreatedColumnName: 'created_at',
           resourceIpColumnName: "ip_address",
 //diff-add
           resourceCountryColumnName: "country",
@@ -16111,7 +16316,7 @@ plugins: [
           resourceDataColumnName: 'diff',
           resourceUserIdColumnName: 'user_id',
           resourceRecordIdColumnName: 'record_id',
-          resourceCreatedColumnName: 'created_at'
+          resourceCreatedColumnName: 'created_at',
           resourceIpColumnName: "ip_address",
           resourceCountryColumnName: "country",
         }
@@ -16258,13 +16463,13 @@ export const admin = new AdminForth({
     //diff-add
       storageAdapter: new AdminForthAdapterS3Storage({
       //diff-add
-        bucket: process.env.AWS_BUCKET_NAME,
+        bucket: process.env.AWS_BUCKET_NAME as string,
       //diff-add
-        region: process.env.AWS_REGION,
+        region: process.env.AWS_REGION as string,
       //diff-add
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
       //diff-add
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
     //diff-add
       }),
     //diff-add
@@ -16342,10 +16547,10 @@ Then you can change ACL in plugin configuration:
 
   new UploadPlugin({
       storageAdapter: new AdminForthAdapterS3Storage({
-        bucket: process.env.AWS_BUCKET_NAME,
-        region: process.env.AWS_REGION,
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+        bucket: process.env.AWS_BUCKET_NAME as string,
+        region: process.env.AWS_REGION as string,
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
 //diff-add
         s3ACL: 'public-read',
       }),
@@ -16402,6 +16607,8 @@ The local storage adapter saves files directly on the server’s filesystem and 
 pnpm add @adminforth/storage-adapter-local --save
 ```
 
+> If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `classic-level: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
+
 ```ts title="./index.ts"
 import LocalStorageAdapter from '@adminforth/storage-adapter-local';
 
@@ -16410,7 +16617,7 @@ new UploadPlugin({
     fileSystemFolder: "./db/uploads",
     adminServeBaseUrl: "static/source",
     mode: "public", // or "private"
-    signingSecret: process.env.ADMINFORTH_SECRET,
+    signingSecret: process.env.ADMINFORTH_SECRET as string,
   }),
   pathColumnName: 'apartment_image',
   allowedFileExtensions: ['jpg', 'jpeg', 'png', 'gif', 'webm', 'webp'],
@@ -16482,8 +16689,10 @@ new UploadPlugin({
     generationPrompt: "Generate image for apartment with title {{title}} and description {{description}}",
 //diff-add
     outputSize: '1536x1024' // size of generated image
-
-},
+//diff-add
+  },
+  ...
+}),
 ```
 
 Here is how it works:
@@ -16540,31 +16749,35 @@ URLs can be absolute HTTP URLs (should be public in this case) or data-URLs (`da
 
 For example you can use `getKeyAsDataURL` function from any storage adapter to get image as data-URL:
 
-```ts title="./apartments.ts"
+```ts title="./resources/apartments.ts"
+import { randomUUID } from 'crypto';
+import LocalStorageAdapter from '@adminforth/storage-adapter-local';
+import ImageGenerationAdapterOpenAI from '@adminforth/image-generation-adapter-openai';
 
-import { StorageAdapter } from 'adminforth'
+const sourceAdapter = new LocalStorageAdapter({
+  fileSystemFolder: "./db/apartment_sources",
+  mode: "public",
+  adminServeBaseUrl: "static/apartment-sources", // every local adapter needs its own adminServeBaseUrl
+  signingSecret: process.env.ADMINFORTH_SECRET as string, // secret used to generate presigned URLs
+});
 
-let sourceAdapter: StorageAdapter = null;
+...
 
 columns: [
   ...
   {
-    name: 'source_image',
+    name: 'apartment_source',
   },
   {
-    name: 'destination_image',
+    name: 'apartment_image',
   }
 ],
-plugins: [ 
+plugins: [
   ...
   new UploadPlugin({
     pathColumnName: 'apartment_source',
-    storageAdapter: (sourcesAdapter = new LocalStorageAdapter({
-      fileSystemFolder: "./db/uploads",
-      mode: "public",
-      adminServeBaseUrl: "static/source",
-      signingSecret: process.env.ADMINFORTH_SECRET, // secret used to generate presigned URLs
-    }), sourcesAdapter),
+    storageAdapter: sourceAdapter,
+    filePath: ({ originalExtension }) => `${randomUUID()}.${originalExtension}`,
   }),
   new UploadPlugin({
     pathColumnName: 'apartment_image',
@@ -16572,12 +16785,17 @@ plugins: [
       fileSystemFolder: "./db/uploads",
       mode: "public",
       adminServeBaseUrl: "static/source",
-      signingSecret: process.env.ADMINFORTH_SECRET, // secret used to generate presigned URLs
+      signingSecret: process.env.ADMINFORTH_SECRET as string, // secret used to generate presigned URLs
     }),
+    filePath: ({ originalExtension }) => `${randomUUID()}.${originalExtension}`,
     generation: {
-      attachFiles: ({ record }) => {
+      adapter: new ImageGenerationAdapterOpenAI({
+        openAiApiKey: process.env.OPENAI_API_KEY as string,
+        model: 'gpt-image-2.6-flare',
+      }),
+      attachFiles: async ({ record }) => {
         // get picture stored in apartment_source column as data-URL
-        return [sourceAdapter.getKeyAsDataURL(record.apartment_source)];
+        return [await sourceAdapter.getKeyAsDataURL(record.apartment_source)];
       },
       generationPrompt: "Remove text from the image",
       countToGenerate: 3,
@@ -16587,7 +16805,7 @@ plugins: [
 ]
 ```
 
-With thus setup you can upload image to `apartment_source` column, save entity and then generate new image by clicking on `Generate` button in the `apartment_image` to remove any text from the image.
+With this setup you can upload image to `apartment_source` column, save entity and then generate new image by clicking on `Generate` button in the `apartment_image` to remove any text from the image.
 
 #### Rate limits
 
@@ -16602,8 +16820,9 @@ new UploadPlugin({
     rateLimit: {
       limit: '5/12h', // up to 5 times per 12 hour 
       errorMessage: 'You exhausted your image generation limit 5 times per 12 hours, please try again later',
-    }
-      ...
+    },
+    ...
+  },
 });
 ```
 
@@ -16615,10 +16834,10 @@ You can set the maximum width for the preview image in the `./resources/apartmen
   ...
   new UploadPlugin({
     storageAdapter: new AdminForthAdapterS3Storage({
-        bucket: process.env.AWS_BUCKET_NAME,
-        region: process.env.AWS_REGION,
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+        bucket: process.env.AWS_BUCKET_NAME as string,
+        region: process.env.AWS_REGION as string,
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
         s3ACL: "public-read",
     }),
     pathColumnName: 'apartment_image',
@@ -16710,9 +16929,9 @@ plugins: [
       //diff-add
     storageAdapter: new AdminForthAdapterS3Storage({
       //diff-add
-      bucket: process.env.AWS_BUCKET_NAME,
+      bucket: process.env.AWS_BUCKET_NAME as string,
       //diff-add
-      region: process.env.AWS_REGION,
+      region: process.env.AWS_REGION as string,
       //diff-add
       accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
       //diff-add
@@ -16769,7 +16988,7 @@ And finally add this callback:
     //diff-add
     avatarUrl: async (adminUser)=>{
       //diff-add
-      const plugin = admin.getPluginsByClassName('UploadPlugin').find(p => p.pluginOptions.pathColumnName === 'avatar') as any; 
+      const plugin = admin.getPluginsByClassName<any>('UploadPlugin').find(p => p.pluginOptions.pathColumnName === 'avatar');
       //diff-add
       if (!plugin) {
         //diff-add
@@ -16829,7 +17048,7 @@ This API is useful when files are produced entirely on the backend (for example,
 Uploads a file from a Node.js `Buffer`, automatically creates a record in the resource, and returns both the stored file path and a preview URL.
 
 ```ts title="./some-backend-service.ts"
-import { admin } from './admin'; // your AdminForth instance
+import { admin } from './admin.js'; // your AdminForth instance
 
 ...
 plugins: [
@@ -17009,7 +17228,7 @@ app.post(
       recordId,
       filePath,
       adminUser,
-      extra: req.extra, // optional HTTP context
+      extra: { headers: req.headers }, // optional HTTP context
     });
 
     res.json({ path, previewUrl });
@@ -17070,7 +17289,7 @@ app.post(
     const { path, previewUrl, newRecordPk } = await plugin.commitUrlToNewRecord({
       filePath,
       adminUser,
-      extra: req.extra,
+      extra: { headers: req.headers },
       recordAttributes, // e.g. { title: 'Generated report', listed: false }
     });
 
@@ -17304,6 +17523,8 @@ pnpm add @adminforth/upload --save
 pnpm add @adminforth/storage-adapter-local --save
 ```
 
+> If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `classic-level: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
+
 ```typescript title="./resources/description_images.ts"
 import AdminForthStorageAdapterLocalFilesystem from "@adminforth/storage-adapter-local";
 import { AdminForthResourceInput } from "adminforth";
@@ -17346,7 +17567,7 @@ export default {
         fileSystemFolder: "./db/uploads/description_images", // folder where files will be stored on disk
         adminServeBaseUrl: "static/source", // the adapter not only stores files, but also serves them for HTTP requests
         mode: "public", // public if all files should be accessible from the web, private only if could be accesed by temporary presigned links
-        signingSecret: process.env.ADMINFORTH_SECRET, // secret used to generate presigned URLs
+        signingSecret: process.env.ADMINFORTH_SECRET as string, // secret used to generate presigned URLs
       }),
   
       allowedFileExtensions: [
@@ -18049,6 +18270,10 @@ If you want more languages, just add more fields like `uk_string`, `ja_string`, 
 
 > 💡 **Tip**: For regional language variants, you can also use BCP47 codes like `en-GB`, `pt-BR`, `fr-CA` and add corresponding fields like `enGB_string`, `ptBR_string`, `frCA_string`.
 
+On MySQL Prisma makes a `String` column `VARCHAR(191)`, too short for long texts: a longer one fails the insert.
+Add `@db.Text` to `en_string` and to all language columns there. MySQL indexes a text column only by its first characters,
+so change the first index to `@@index([en_string(length: 191), category])`.
+
 Next, add resource for translations:
 
 ```ts title='./resources/translations.ts'
@@ -18107,6 +18332,7 @@ export default {
   columns: [
     {
       name: "id",
+      type: AdminForthDataTypes.STRING,
       fillOnCreate: ({ initialRecord, adminUser }: any) => randomUUID(),
       primaryKey: true,
       showIn: { all: false },
@@ -18118,6 +18344,7 @@ export default {
     },
     {
       name: "created_at",
+      type: AdminForthDataTypes.DATETIME,
       fillOnCreate: ({ initialRecord, adminUser }: any) => new Date().toISOString(),
       showIn: {
         all: false,
@@ -18147,6 +18374,7 @@ export default {
     },
     {
       name: "completedLangs",
+      type: AdminForthDataTypes.STRING,
     },
     {
       name: "source",
@@ -18180,7 +18408,7 @@ Also add the resource to main file and add menu item in `./index.ts`:
 ```ts title='./index.ts'
 
 //diff-add
-import translations from "./resources/translations";
+import translations from "./resources/translations.js";
 ...
 
 const adminForth = new AdminForth({
@@ -18317,7 +18545,7 @@ How to use such component
 
 const adminForth = new AdminForth({
   ...
-  customization{ 
+  customization: {
     globalInjections: {
       header: {
         file: '@@/Header.vue',
@@ -18670,14 +18898,14 @@ You can add extract command to `package.json`:
 {
   "scripts": {
     "i18n:extract": "echo '{}' > i18n-empty.json && vue-i18n-extract report --vueFiles './?(pages|components)/**/*.?(js|vue)' --output ./i18n-messages.json --languageFiles 'i18n-empty.json' --add",
-    "i18n:feed-to-local-backoffice": "npm run i18n:extract && curl -X POST -H 'Content-Type: application/json' -d @i18n-messages.json http://localhost:3000/feed-nuxt-strings"
+    "i18n:feed-to-local-backoffice": "npm run i18n:extract && curl --fail -X POST -H 'Content-Type: application/json' -d @i18n-messages.json http://localhost:3000/feed-nuxt-strings"
   }
 }
 ```
 
 > For plain non-nuxt apps `--vueFiles './?(pages|components)/**/*.?(js|vue)'` should be replaced with `--vueFiles './src/**/*.?(js|vue)'`
 
-Make sure to replace `localhost:3000` with AdminForth API URL.
+Make sure to replace `localhost:3000` with AdminForth API URL. If `ADMIN_BASE_URL` is not empty, add it before `/feed-nuxt-strings`, also in the Dockerfile below.
 
 So locally you can run `npm run i18n:feed-to-local-backoffice` to extract messages from your Nuxt.js app and feed them to AdminForth.
 
@@ -18739,9 +18967,9 @@ RUN --mount=type=cache,target=/app/node_modules/.cache true | npm run build
 //diff-add
 # Run i18n extraction and API call
 //diff-add
-RUN npm run i18n:extract && \
+RUN apk add --no-cache curl && npm run i18n:extract && \
 //diff-add
-    curl -X POST -H 'Content-Type: application/json' -d @i18n-messages.json http://adminforth:3000/bo/api/feed-nuxt-strings
+    curl --fail -X POST -H 'Content-Type: application/json' -d @i18n-messages.json http://adminforth:3000/feed-nuxt-strings
 
 CMD ["node", ".output/server/index.mjs"]
 EXPOSE 3000
@@ -18916,7 +19144,7 @@ Then register the resource in `index.ts`:
 
 ```ts title="./index.ts"
 //diff-add
-import adminUserExternalIdentitiesResource from "./resources/adminUserExternalIdentities";
+import adminUserExternalIdentitiesResource from "./resources/adminUserExternalIdentities.js";
 
 
 ... new AdminForth({
@@ -19087,9 +19315,9 @@ plugins: [
   new OAuthPlugin({
     adapters: [
       ...
-      new AdminForthAdapte# OAuth AuthenticationrFacebookOauth2({
-        clientID: process.env.FACEBOOK_CLIENT_ID,
-        clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
+      new AdminForthAdapterFacebookOauth2({
+        clientID: process.env.FACEBOOK_CLIENT_ID as string,
+        clientSecret: process.env.FACEBOOK_CLIENT_SECRET as string,
       }),
     ],
   }),
@@ -19126,8 +19354,8 @@ plugins: [
     adapters: [
       ...
       new AdminForthAdapterGithubOauth2({
-        clientID: process.env.GITHUB_CLIENT_ID,
-        clientSecret: process.env.GITHUB_CLIENT_SECRET,
+        clientID: process.env.GITHUB_CLIENT_ID as string,
+        clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
       }),
     ],
   }),
@@ -19215,10 +19443,10 @@ plugins: [
       ...
       new AdminForthAdapterKeycloakOauth2({
           name: "Keycloak",
-          clientID: process.env.KEYCLOAK_CLIENT_ID,
-          clientSecret: process.env.KEYCLOAK_CLIENT_SECRET,
-          keycloakUrl: process.env.KEYCLOAK_URL,
-          realm: process.env.KEYCLOAK_REALM,
+          clientID: process.env.KEYCLOAK_CLIENT_ID as string,
+          clientSecret: process.env.KEYCLOAK_CLIENT_SECRET as string,
+          keycloakUrl: process.env.KEYCLOAK_URL as string,
+          realm: process.env.KEYCLOAK_REALM as string,
           useOpenIdConnect: true,
       }),
     ],
@@ -19259,8 +19487,8 @@ plugins: [
     adapters: [
       ...
       new AdminForthAdapterMicrosoftOauth2({
-        clientID: process.env.MICROSOFT_CLIENT_ID,
-        clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+        clientID: process.env.MICROSOFT_CLIENT_ID as string,
+        clientSecret: process.env.MICROSOFT_CLIENT_SECRET as string,
         useOpenIdConnect: true,
       }),
     ],
@@ -19298,8 +19526,9 @@ plugins: [
     adapters: [
       ...
       new AdminForthAdapterTwitchOauth2({
-        clientID: process.env.TWITCH_CLIENT_ID,
-        clientSecret: process.env.TWITCH_CLIENT_SECRET,
+        clientID: process.env.TWITCH_CLIENT_ID as string,
+        clientSecret: process.env.TWITCH_CLIENT_SECRET as string,
+        redirectUri: 'https://example.com/oauth/callback',
       }),
     ],
   }),
@@ -19491,9 +19720,9 @@ plugins: [
       //diff-add
     storageAdapter: new AdminForthAdapterS3Storage({
       //diff-add
-      bucket: process.env.AWS_BUCKET_NAME,
+      bucket: process.env.AWS_BUCKET_NAME as string,
       //diff-add
-      region: process.env.AWS_REGION,
+      region: process.env.AWS_REGION as string,
       //diff-add
       accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
       //diff-add
@@ -19578,7 +19807,7 @@ And finally add this callback:
     //diff-add
     avatarUrl: async (adminUser)=>{
       //diff-add
-      const plugin = admin.getPluginsByClassName('UploadPlugin').find(p => p.pluginOptions.pathColumnName === 'avatar') as any; 
+      const plugin = admin.getPluginsByClassName<any>('UploadPlugin').find(p => p.pluginOptions.pathColumnName === 'avatar');
       //diff-add
       if (!plugin) {
         //diff-add
@@ -19821,6 +20050,39 @@ Add to your `'apartments'` resource configuration the plugin instance:
 > 👆 To make plugin work, the resource on which you add a plugin should have one (and only one) column that refers to the specified resource (defined with `foreignResourceId`).
 > In our case we add plugin to `aparts` resource, so it should have one column with `foreignResource.resourceId` equal to `adminuser` resourceId.
 
+### Place the record in a field group
+
+By default the record is shown after the other fields of the show page. If the resource has [field groups](<https://adminforth.dev/docs/tutorial/Customization/standardPagesTuning.md#fields-grouping>), set `placeInGroup` to show the record in one of them:
+
+```ts title="./resources/apartments.ts"
+{
+    ...
+    resourceId: 'aparts',
+    options: {
+      showFieldGroups: [
+        { groupName: 'Apartment', columns: ['title', 'price', 'square_meter'] },
+        { groupName: 'Realtor', columns: ['realtor_id'] },
+      ],
+    },
+    plugins: [
+      new ForeignInlineShowPlugin({
+        foreignResourceId: 'adminuser',
+//diff-add
+        placeInGroup: {
+//diff-add
+          name: 'Realtor',
+//diff-add
+          position: 1,
+//diff-add
+        },
+      }),
+    ],
+}
+```
+
+- `name` is the `groupName` of the group.
+- `position` is the place of the record among the `columns` of the group. `0` puts it first. The number of columns in the group (here `1`) puts it last.
+
 ---
 
 ## Email Invite
@@ -19903,7 +20165,7 @@ export default {
     },
     edit: {
       beforeSave: async ({ oldRecord, updates, adminUser, resource }: { oldRecord: any, updates: any, adminUser: AdminUser, resource: AdminForthResource }) => {
-        logger.info('Updating user', updates);
+        logger.info({ fields: Object.keys(updates) }, 'Updating user');
         if (oldRecord.id === adminUser.dbUser.id && updates.role) {
           return { ok: false, error: 'You cannot change your own role' };
         }
@@ -19940,9 +20202,9 @@ export default {
      //diff-add
         region: 'us-east-1',
      //diff-add
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
      //diff-add
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
      //diff-add
       }),
      //diff-add
@@ -20149,13 +20411,13 @@ export const admin = new AdminForth({
   //diff-add
         storageAdapter: new AdminForthAdapterS3Storage({
   //diff-add
-          bucket: process.env.AWS_BUCKET_NAME,
+          bucket: process.env.AWS_BUCKET_NAME as string,
   //diff-add
-          region: process.env.AWS_REGION,
+          region: process.env.AWS_REGION as string,
   //diff-add
-          accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+          accessKeyId: process.env.AWS_ACCESS_KEY_ID as string,
   //diff-add
-          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY as string,
   //diff-add
           s3ACL: 'public-read',
   //diff-add
@@ -20432,7 +20694,7 @@ visionAdapter: ({ adminUser }) => adminUser.dbUser.role === 'superadmin' ? smart
   //diff-add
     fillPlainFields: "3/1h",      // 3 requests per one hour
   //diff-add
-    generateImages: "1/2m",       // 2 request per one minute
+    generateImages: "1/2m",       // 1 request per 2 minutes
   //diff-add
   }
 
@@ -20585,11 +20847,12 @@ new BulkAiFlowPlugin({
 ## Universal Search (legacy)
 > **Deprecated:** Prefer the [**Quick Filters**](/docs/tutorial/Plugins/quick-filters) plugin. It provides the same functionality and more.
 
-Ephemeral, debounced multi‑column search for List pages. A lightweight input (injected at `beforeActionButtons`) sends the term with each list request; a hook expands it server‑side into a single `OR` filter group over your configured columns. The term never enters the standard filter store, so:
+Debounced multi‑column search for List pages. A lightweight input (injected at `beforeActionButtons`) sets a filter on a hidden virtual column; a hook expands it server‑side into a single `OR` filter group over your configured columns. The column is hidden, so there is:
 
 - No extra badge count
-- No URL pollution
 - No UI filter chips to manage
+
+> The term is part of the page address (`filter___universal_search__eq`), like any other filter. It stays after a reload, in the browser history and in links that users share.
 
 Ideal for quick, multi‑field lookup without opening the filter panel.
 
@@ -20647,15 +20910,15 @@ export const admin = new AdminForth({
 });
 ```
 
-Type into the input and (after debounce) the backend receives the term (as an internal field) and the plugin hook rewrites it into a single composite filter like this:
+Type into the input and (after debounce) the backend receives the term as a filter on the virtual column and the plugin hook rewrites it into a single composite filter like this:
 
 ```json
 {
   "operator": "or",
   "subFilters": [
-    { "field": "title",       "operator": "ilike", "value": "%pent%" },
-    { "field": "description", "operator": "ilike", "value": "%pent%" },
-    { "field": "country",     "operator": "like",  "value": "%pent%" }
+    { "field": "title",       "operator": "ilike", "value": "pent" },
+    { "field": "description", "operator": "ilike", "value": "pent" },
+    { "field": "country",     "operator": "like",  "value": "pent" }
   ]
 }
 ```
@@ -20682,8 +20945,8 @@ new UniversalSearchPlugin({
 ```
 
 Notes:
-- The virtual field name (`_universal_search`) and ephemeral behavior are fixed and not configurable.
-- The input does not create visible filters; clearing it removes internal search state.
+- The virtual field name (`_universal_search`) is fixed and not configurable.
+- The input does not create visible filters; clearing it removes the filter.
 - On MySQL and MariaDB `caseSensitive` and `exact` follow the collation of the column. The default collation ignores the letter case, so a search for `US` also finds `us`. Use a `_bin` or `_cs` collation for the column when the case matters.
 
 ### Debounce Behavior
@@ -20694,11 +20957,10 @@ Notes:
 
 ### How It Works Internally
 
-1. Component writes the current term to a transient global (`adminforth.__universalSearchTerm`).
-2. List request body includes `__universal_search_term`.
-3. Plugin `beforeDatasourceRequest` hook adds a temporary virtual filter.
-4. Hook expands that virtual filter to an `OR` group across configured columns.
-5. The expanded group is executed; the temporary filter is not shown in the UI.
+1. Component sets a filter on the virtual column `_universal_search` in the filter store.
+2. List page writes this filter to the address and sends it in `filters` of the list request.
+3. Plugin `beforeDatasourceRequest` hook replaces it with an `OR` group across configured columns.
+4. The expanded group is executed; the filter is not shown in the UI.
 
 This means the UI stays clean while the backend still receives a standard filter structure.
 
@@ -21318,6 +21580,8 @@ First, install the plugin:
 pnpm add @adminforth/background-jobs
 ```
 
+> If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `classic-level: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
+
 Then create a resource for jobs:
 
 ```ts title="./resources/jobs.ts"
@@ -21463,6 +21727,9 @@ model jobs {
   job_handler_name String
 }
 ```
+
+On MySQL Prisma makes a `String` column `VARCHAR(191)`, too short for `state`: a job with a longer state does not
+start. Add `@db.Text` to `state` there.
 
 Then create a migration.
 
@@ -22299,11 +22566,11 @@ If you need multiple fields in one resource which happens rarely, just add multi
   ...
   plugins: [
     ...
-    new QuillEditorPlugin({
-      htmlField: 'short_description',
+    new RichEditorPlugin({
+      htmlFieldName: 'short_description',
     }),
-    new QuillEditorPlugin({
-      htmlField: 'full_description',
+    new RichEditorPlugin({
+      htmlFieldName: 'full_description',
     }),
     ...
   ],
@@ -22371,6 +22638,8 @@ pnpm add @adminforth/upload --save
 pnpm add @adminforth/storage-adapter-local --save
 ```
 
+> If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `classic-level: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
+
 ```typescript title="./resources/description_images.ts"
 import AdminForthStorageAdapterLocalFilesystem from "@adminforth/storage-adapter-local";
 import { AdminForthResourceInput } from "adminforth";
@@ -22413,7 +22682,7 @@ export default {
         fileSystemFolder: "./db/uploads/description_images", // folder where files will be stored on disk
         adminServeBaseUrl: "static/source", // the adapter not only stores files, but also serves them for HTTP requests
         mode: "public", // public if all files should be accessible from the web, private only if could be accesed by temporary presigned links
-        signingSecret: process.env.ADMINFORTH_SECRET, // secret used to generate presigned URLs
+        signingSecret: process.env.ADMINFORTH_SECRET as string, // secret used to generate presigned URLs
       }),
   
       allowedFileExtensions: [
@@ -23324,7 +23593,7 @@ async function sendChangeToApproval({
 //diff-add 
   const pkColumnName = resource.columns.find((column: any) => column.primaryKey)?.name || 'id';
 //diff-add 
-  const data = recordId ? { [pkColumnName]: recordId } : record;
+  const data = recordId != null ? { [pkColumnName]: recordId } : record;
 //diff-add
 //diff-add 
   const result = await crudApprovePlugin.createApprovalRequest({
@@ -23580,6 +23849,41 @@ hooks: {
 ```
 
 Each approval request stores its `resource_id`, so reviewers can see which resource the request belongs to.
+
+### Writes from your own code
+
+The hooks of a protected resource also run for writes from your code through the [Data API](https://adminforth.dev/docs/tutorial/Customization/dataApi.md):
+
+- `asUser(adminUser)` and `asSystem({ adminUser })` store an approval request on behalf of this user. The write itself is not done, it waits for a reviewer.
+- `asSystem()` without a user is refused with `This resource needs approval, pass adminUser to asSystem()`, because a request needs a user who made it. No request is stored.
+- The bare methods, for example `admin.resource('aparts').update(id, updates)`, run no hooks, so the change is applied without a review.
+
+In the first two cases `create` and `update` return `{ ok: false, error }` and `delete` throws the error.
+
+If a background job has to change the resource without a review, and the other hooks still have to run, let writes without a user pass:
+
+```ts title="./resources/apartments.ts"
+async function sendChangeToApproval({
+  ...
+}: any) {
+  ...
+//diff-add
+  // No user asked for this write, so there is nobody to review.
+//diff-add
+  if (!adminUser) {
+//diff-add
+    return { ok: true };
+//diff-add
+  }
+
+  const pkColumnName = resource.columns.find((column: any) => column.primaryKey)?.name || 'id';
+  ...
+}
+```
+
+Add it only if your code passes `adminUser` with every write that a user asked for. Otherwise such a write skips the review.
+
+The [Audit Log](https://adminforth.dev/docs/tutorial/Plugins/audit-log.md) plugin needs a user for its entries. If it logs this resource, use the bare methods for such a job.
 
 ### Troubleshooting
 
@@ -24179,7 +24483,7 @@ export const admin = new AdminForth({
   globalPlugins: [
     new UserSessionsPlugin({
       keyValueAdapter: new RedisKeyValueAdapter({
-        redisUrl: process.env.REDIS_URL,
+        redisUrl: process.env.REDIS_URL as string,
       }),
     }),
   ],
@@ -24465,11 +24769,11 @@ pnpm makemigration --name add-login-history ; pnpm migrate:local
 Add a resource for it:
 
 ```ts title='./resources/loginHistory.ts'
-import { AdminForthDataTypes, AdminForthResourceInput, AdminForthSortDirections } from 'adminforth';
+import { AdminForthDataTypes, AdminForthResourceInput, AdminForthSortDirections, AdminUser } from 'adminforth';
 import { randomUUID } from 'crypto';
 
 // the history holds IPs and user agents of every user
-const superadminOnly = async ({ adminUser }) => adminUser.dbUser.role === 'superadmin';
+const superadminOnly = async ({ adminUser }: { adminUser: AdminUser }) => adminUser.dbUser.role === 'superadmin';
 
 export default {
   dataSource: 'maindb',
@@ -24477,14 +24781,14 @@ export default {
   resourceId: 'login_history',
   label: 'Login history',
   columns: [
-    { name: 'id', primaryKey: true, fillOnCreate: () => randomUUID(), showIn: { all: false } },
+    { name: 'id', type: AdminForthDataTypes.STRING, primaryKey: true, fillOnCreate: () => randomUUID(), showIn: { all: false } },
     { name: 'created_at', type: AdminForthDataTypes.DATETIME },
-    { name: 'user_id', foreignResource: { resourceId: 'adminuser' } },
+    { name: 'user_id', type: AdminForthDataTypes.STRING, foreignResource: { resourceId: 'adminuser' } },
     { name: 'success', type: AdminForthDataTypes.BOOLEAN },
     { name: 'attempts', type: AdminForthDataTypes.INTEGER },
-    { name: 'ip' },
-    { name: 'country' },
-    { name: 'user_agent', showIn: { list: false } },
+    { name: 'ip', type: AdminForthDataTypes.STRING },
+    { name: 'country', type: AdminForthDataTypes.STRING },
+    { name: 'user_agent', type: AdminForthDataTypes.STRING, showIn: { list: false } },
     // substring search finds failed attempts by an IP inside the JSON
     { name: 'ips', type: AdminForthDataTypes.JSON, filterOptions: { substringSearch: true } },
   ],
@@ -24807,13 +25111,80 @@ Backend texts made with `tr()` (menu labels, backend error messages, `tr` in cus
 
 ---
 
+## JSON Editor
+
+The JSON Editor plugin replaces the default input of a JSON column with key-value rows. Users add, edit and delete single pairs without writing the whole JSON.
+
+Use it for a plain object whose keys users choose themselves, or for a short fixed list of keys. For nested data with its own field types and validation use the [JSON Form](/docs/tutorial/Plugins/json-form/) plugin.
+
+### Installation
+
+```bash
+pnpm add @adminforth/json-editor
+```
+
+### Setting up
+
+The plugin works with columns of type `JSON`, `STRING` or `TEXT`. The stored value must be a JSON object: an array or a single value at the top level is not supported.
+
+```ts title="./resources/apartments.ts"
+//diff-add
+import JsonEditorPlugin from '@adminforth/json-editor';
+
+export default {
+  ...
+  columns: [
+    ...
+    {
+      name: 'details',
+      type: AdminForthDataTypes.JSON,
+    },
+  ],
+  plugins: [
+    ...
+//diff-add
+    new JsonEditorPlugin({
+//diff-add
+      fieldName: 'details',
+//diff-add
+    }),
+  ],
+}
+```
+
+Values are JSON: `42` is a number, `true` a boolean, `null` is null, `[1, "x"]` a list and `{"key": 1}` an object. Everything that is not valid JSON, for example `hello`, is saved as a text. Put quotes around a text that looks like a number or a word like `true`: `"42"`. For an empty text type `""`.
+
+The form shows a saved text without its quotes. When you change another row later, type the quotes of such a text again, otherwise `"42"` becomes the number `42`, and an empty text blocks saving.
+
+The form can not be saved while two rows have the same key, a row has no key or a value is empty.
+
+### Fixed keys
+
+With `fixedKeys` users can only fill in values: the keys are read-only, in the order of the list, and rows can not be added or removed. The server checks the keys too when a record is created or this field is changed.
+
+```ts title="./resources/apartments.ts"
+    new JsonEditorPlugin({
+      fieldName: 'details',
+//diff-add
+      fixedKeys: [
+//diff-add
+        'heating', // required
+//diff-add
+        { name: 'parking', optional: true }, // left out of the saved object when it is empty
+//diff-add
+      ],
+    }),
+```
+
+---
+
 ## Plugin development guide
 
 Creating a plugin is a powerful way to extend AdminForth functionality.
 
 ### Concepts
 
-Every plugin is installed to resource.
+Every plugin is installed to a resource, or to the whole app if it is a [global plugin](#making-plugin-global).
 
 Every plugin simply does modification of AdminForth config which developer passed on AdminForth initialization. 
 
@@ -24960,12 +25331,12 @@ Create file `completionInput.vue`:
 <script setup lang="ts">
 import { ref, onMounted, watch, Ref  } from 'vue';
 import { callAdminForthApi } from '@/utils';
-import type { AdminForthColumnCommon } from '@/types/Common';
+import type { AdminForthResourceColumnCommon } from '@/types/Common';
 import SuggestionInput from 'vue-suggestion-input';
 import 'vue-suggestion-input/dist/style.css';
 
 const props = defineProps<{
-  column: AdminForthColumnCommon,
+  column: AdminForthResourceColumnCommon,
   record: any,
   meta: any,
 }>();
@@ -25283,7 +25654,7 @@ Go to https://platform.openai.com/, go to Dashboard -> API keys -> Create new se
 
 ### Configuring plugin activation order
 
-By default all plugins are activated in random order. 
+By default plugins are activated in the order of the config: first plugins of all resources, then `globalPlugins`.
 
 Rarely, it might happen that your plugin somehow depends on other plugins (e.g. default AdminForth rich text editor plugin depends on AdminForth upload file to support images in text).
 
@@ -25307,9 +25678,9 @@ To ensure that plugin activates before some other plugins set `activationOrder` 
 
 Each plugin should define a scope: resource-level or global level. 
 * Resource-level plugins should be used when plugin instance works only with one resource config or it's fields. Instances of resource-scope plugins should be installed into "plugins' field of resource config. 
-* All other plugins should be global-scoped. Such plugins are installed to `globalPlugins` of root adminforth config. They might modify configs of many resources like default AuditLog plugin or use several database resources to store data like default Agent plugin.
+* All other plugins should be global-scoped. Such plugins are installed to `globalPlugins` of root adminforth config. They might work for the whole app like default User Sessions plugin or use several database resources to store data like default Agent plugin.
 
-To make your plugin global, you need to use `pluginsScope: 'global'` and `modifyGlobalConfig` instead of `modifyResourceConfig`
+To make your plugin global, you need to use `pluginsScope = 'global'` and `modifyGlobalConfig` instead of `modifyResourceConfig`
 
 ```ts title="./your-global-plugin/index.ts"
 
@@ -25318,7 +25689,7 @@ To make your plugin global, you need to use `pluginsScope: 'global'` and `modify
   export default class YourPugin extends AdminForthPlugin {
     options: PluginOptions;
     //diff-add
-    pluginsScope: 'global'
+    pluginsScope: 'resource' | 'global' = 'global';
 
   ...
 
@@ -25500,6 +25871,7 @@ export const useChatGptApi = defineStore('chatGptApi', () => {
     closeCustomModal,
     doComplete
   }
+})
 ```
 
 3) If you want your plugin to have its own modal API, then first of all you'll need to inject this component somewhere so you can open it:
@@ -25538,7 +25910,7 @@ and:
     <div>
       ***Modal content***
       {{ chatGpt.customModalData }}
-    </div
+    </div>
   </Modal>
 </template>
 

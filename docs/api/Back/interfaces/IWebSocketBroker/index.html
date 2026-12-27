@@ -28,8 +28,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.9f8c556c.css">
-<script src="/assets/js/runtime~main.f367806b.js" defer="defer"></script>
-<script src="/assets/js/main.0b44ca53.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.54720f03.js" defer="defer"></script>
+<script src="/assets/js/main.e9f06f35.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -42,6 +42,7 @@
 <p><strong>publish</strong>: (<code>topic</code>, <code>data</code>, <code>filterUsers?</code>) =&gt; <code>Promise</code>&lt;<code>number</code>&gt;</p>
 </blockquote>
 <p><code>data</code> is the message, or a function which builds it for each receiving user, a null result skips the user.
+Both functions get null for a client that is not signed in.
 Resolves to the number of connections the message was sent to.</p>
 <h4 class="anchor anchorTargetStickyNavbar_DKcC" id="parameters">Parameters<a href="#parameters" class="hash-link" aria-label="Direct link to Parameters" title="Direct link to Parameters" translate="no">​</a></h4>
 <table><thead><tr><th>Parameter</th><th>Type</th></tr></thead><tbody><tr><td><code>topic</code></td><td><code>string</code></td></tr><tr><td><code>data</code></td><td><code>any</code></td></tr><tr><td><code>filterUsers?</code></td><td>(<code>adminUser</code>) =&gt; <code>Promise</code>&lt;<code>boolean</code>&gt;</td></tr></tbody></table>

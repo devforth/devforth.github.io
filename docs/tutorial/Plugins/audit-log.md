@@ -38,6 +38,9 @@ model audit_logs {
 }
 ```
 
+On MySQL Prisma makes a `String` column `VARCHAR(191)`, too short for `diff`: the change of the record is saved, but
+its log entry fails and the user sees an error. Add `@db.Text` to `diff` there.
+
 And `prisma migrate`:
 
 ```bash
@@ -70,20 +73,20 @@ export default {
   dataSource: 'maindb', 
   table: 'audit_logs',
   columns: [
-    { name: 'id', primaryKey: true, required: false, fillOnCreate: ({initialRecord}: any) => randomUUID(),
+    { name: 'id', type: AdminForthDataTypes.STRING, primaryKey: true, required: false, fillOnCreate: ({initialRecord}: any) => randomUUID(),
       showIn: {
         list: false,
         edit: false,
         create: false,
         filter: false,
       } },
-    { name: 'created_at', required: false },
-    { name: 'resource_id', required: false },
-    { name: 'user_id', required: false, 
+    { name: 'created_at', type: AdminForthDataTypes.DATETIME, required: false },
+    { name: 'resource_id', type: AdminForthDataTypes.STRING, required: false },
+    { name: 'user_id', type: AdminForthDataTypes.STRING, required: false,
         foreignResource: {
         resourceId: 'adminuser',
       } },
-    { name: 'action', required: false,
+    { name: 'action', type: AdminForthDataTypes.STRING, required: false,
       enum: [
         { value: 'create', label: 'Create' },
         { value: 'edit', label: 'Edit' },
@@ -99,7 +102,7 @@ export default {
         create: false,
         filter: false,
       } },
-    { name: 'record_id', required: false },
+    { name: 'record_id', type: AdminForthDataTypes.STRING, required: false },
   ],
   options: {
     allowedActions: {
@@ -134,7 +137,7 @@ Then you need to import `./resources/auditLogs`:
 
 ```ts title="./index.ts"
 //diff-add
-import auditLogsResource from "./resources/auditLogs"
+import auditLogsResource from "./resources/auditLogs.js"
 
 
 ... new AdminForth({
@@ -189,7 +192,7 @@ model audit_logs {
 ```ts title='./resources/auditLogs.ts'
 columns: [
   // existing columns...
-  { name: 'executed_by', required: false },
+  { name: 'executed_by', type: AdminForthDataTypes.STRING, required: false },
 ],
 plugins: [
   new AuditLogPlugin({
@@ -238,7 +241,7 @@ app.get(`${ADMIN_BASE_URL}/api/dashboard/`,
 Add the `actionId` to the `enum` of the `action` column, otherwise the log record is not saved:
 
 ```ts title='./resources/auditLogs.ts'
-    { name: 'action', required: false,
+    { name: 'action', type: AdminForthDataTypes.STRING, required: false,
       enum: [
         { value: 'create', label: 'Create' },
         { value: 'edit', label: 'Edit' },
@@ -423,9 +426,9 @@ Also, update the resource configuration in `./resources/auditLogs.ts`:
     table: 'audit_logs',
     columns: [
       ...
-      { name: 'record_id', required: false },
+      { name: 'record_id', type: AdminForthDataTypes.STRING, required: false },
       //diff-add
-      { name: 'ip_address', required: false },
+      { name: 'ip_address', type: AdminForthDataTypes.STRING, required: false },
     ],
     ...
     plugins: [
@@ -436,7 +439,7 @@ Also, update the resource configuration in `./resources/auditLogs.ts`:
           resourceDataColumnName: 'diff',
           resourceUserIdColumnName: 'user_id',
           resourceRecordIdColumnName: 'record_id',
-          resourceCreatedColumnName: 'created_at'
+          resourceCreatedColumnName: 'created_at',
 //diff-add
           resourceIpColumnName: "ip_address",
         }
@@ -482,18 +485,20 @@ Update the resource configuration in `./resources/auditLogs.ts`:
     table: 'audit_logs',
     columns: [
       ...
-      { name: 'record_id', required: false },
-      { name: 'ip_address', required: false },
+      { name: 'record_id', type: AdminForthDataTypes.STRING, required: false },
+      { name: 'ip_address', type: AdminForthDataTypes.STRING, required: false },
        //diff-add
       { 
         //diff-add
         name: "country",
         //diff-add
+        type: AdminForthDataTypes.STRING,
+        //diff-add
         required: false,
         //diff-add
         components: {
         //diff-add
-          list: '@/renderers/CountryFlag.vue'
+          list: '@/renderers/CountryFlag.vue',
         //diff-add
           show: '@/renderers/CountryFlag.vue'
         //diff-add
@@ -510,7 +515,7 @@ Update the resource configuration in `./resources/auditLogs.ts`:
           resourceDataColumnName: 'diff',
           resourceUserIdColumnName: 'user_id',
           resourceRecordIdColumnName: 'record_id',
-          resourceCreatedColumnName: 'created_at'
+          resourceCreatedColumnName: 'created_at',
           resourceIpColumnName: "ip_address",
 //diff-add
           resourceCountryColumnName: "country",
@@ -535,7 +540,7 @@ plugins: [
           resourceDataColumnName: 'diff',
           resourceUserIdColumnName: 'user_id',
           resourceRecordIdColumnName: 'record_id',
-          resourceCreatedColumnName: 'created_at'
+          resourceCreatedColumnName: 'created_at',
           resourceIpColumnName: "ip_address",
           resourceCountryColumnName: "country",
         }
