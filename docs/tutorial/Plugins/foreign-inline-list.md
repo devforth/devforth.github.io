@@ -17,7 +17,7 @@ import ForeignInlineListPlugin from '@adminforth/foreign-inline-list';
 import { AdminForthResource, AdminForthResourceColumn } from 'adminforth';
 ```
 
-In [Getting Started](<https://adminforth.dev/docs/tutorial/gettingStarted.md>) we created a `'aparts'` resource which has a field `'realtor_id'`.
+In [Getting Started](/docs/tutorial/gettingStarted/) we created a `'aparts'` resource which has a field `'realtor_id'`.
 This field refers to record from `'adminuser'` resource. To remind you, we configured this relation using `foreignResource` setting in the column configuration:
 
 ```typescript title="./resources/apartments.ts"
@@ -81,7 +81,7 @@ You can use the `modifyTableResourceConfig` callback to modify which columns to 
 
 ## Place the table in a field group
 
-By default the table is shown after the other fields of the show page. If the resource has [field groups](<https://adminforth.dev/docs/tutorial/Customization/standardPagesTuning.md#fields-grouping>), set `placeInGroup` to show the table in one of them:
+By default the table is shown after the other fields of the show page. If the resource has [field groups](/docs/tutorial/Customization/standardPagesTuning/#fields-grouping), set `placeInGroup` to show the table in one of them:
 
 ```ts title="./resources/adminuser.ts"
 {

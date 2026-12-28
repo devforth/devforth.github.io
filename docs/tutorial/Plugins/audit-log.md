@@ -19,7 +19,7 @@ import AuditLogPlugin from '@adminforth/audit-log';
 import { AdminForthDataTypes } from 'adminforth'
 ```
 
-[Getting Started](<https://adminforth.dev/docs/tutorial/gettingStarted.md>) will be used as base for this example.
+[Getting Started](/docs/tutorial/gettingStarted/) will be used as base for this example.
 
 ## Creating table for storing activity data
 For the first, to track records changes, we need to set up the database and table with certain fields inside where tracked data will be stored.
@@ -131,7 +131,7 @@ export default {
 }
 ```
 
-The action is shown as a colored badge by the [Enum Badge](https://adminforth.dev/docs/tutorial/Customization/customFieldRendering.md#enum-badge) renderer. The `enum` of the `action` column must list every action which gets logged: a log record with an action out of the `enum` fails validation and is not saved. Add the ids of your [custom actions](#logging-custom-actions), and `import` and `export` if you use the [Import Export](https://adminforth.dev/docs/tutorial/Plugins/import-export.md) plugin.
+The action is shown as a colored badge by the [Enum Badge](/docs/tutorial/Customization/customFieldRendering/#enum-badge) renderer. The `enum` of the `action` column must list every action which gets logged: a log record with an action out of the `enum` fails validation and is not saved. Add the ids of your [custom actions](#logging-custom-actions), and `import` and `export` if you use the [Import Export](/docs/tutorial/Plugins/import-export/) plugin.
 
 Then you need to import `./resources/auditLogs`:
 

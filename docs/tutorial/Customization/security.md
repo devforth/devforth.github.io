@@ -94,7 +94,7 @@ Also you can add custom rules. For example to prevent popular words:
   ],
 ```
 
-All rules defined in password column will be also delivered to [password reset plugin](https://adminforth.dev/docs/tutorial/Plugins/email-password-reset.md) if you are using it to ensure that password reset will also respect same rules.
+All rules defined in password column will be also delivered to [password reset plugin](/docs/tutorial/Plugins/email-password-reset/) if you are using it to ensure that password reset will also respect same rules.
 
 ## Normalizing identity columns
 

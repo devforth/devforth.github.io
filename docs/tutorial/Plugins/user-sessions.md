@@ -10,7 +10,7 @@ settings page, and lets them revoke any session. Logout revokes the session too,
 working right away. Requests made with API keys, e.g. of the MCP plugin, are not sessions: they are not
 listed and can't be revoked here.
 
-![Active sessions page](/img/previews/user_sessions.png)
+![Active sessions page](user_sessions.png)
 
 ## Installation
 

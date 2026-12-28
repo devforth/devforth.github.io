@@ -19,7 +19,7 @@ This is useful when several administrators can modify important records, but fin
 
 The plugin stores approval requests in a separate resource. Each request contains the target resource id, target record id, action type, request status, user who initiated the change, optional responder, old/new record data, and extra request metadata.
 
-[Getting Started](https://adminforth.dev/docs/tutorial/gettingStarted.md) will be used as the base for this example. The protected resource example below extends the `aparts` resource created in the Getting Started tutorial.
+[Getting Started](/docs/tutorial/gettingStarted/) will be used as the base for this example. The protected resource example below extends the `aparts` resource created in the Getting Started tutorial.
 
 ## Installation
 
@@ -532,7 +532,7 @@ Each approval request stores its `resource_id`, so reviewers can see which resou
 
 ## Writes from your own code
 
-The hooks of a protected resource also run for writes from your code through the [Data API](https://adminforth.dev/docs/tutorial/Customization/dataApi.md):
+The hooks of a protected resource also run for writes from your code through the [Data API](/docs/tutorial/Customization/dataApi/):
 
 - `asUser(adminUser)` and `asSystem({ adminUser })` store an approval request on behalf of this user. The write itself is not done, it waits for a reviewer.
 - `asSystem()` without a user is refused with `This resource needs approval, pass adminUser to asSystem()`, because a request needs a user who made it. No request is stored.
@@ -563,7 +563,7 @@ async function sendChangeToApproval({
 
 Add it only if your code passes `adminUser` with every write that a user asked for. Otherwise such a write skips the review.
 
-The [Audit Log](https://adminforth.dev/docs/tutorial/Plugins/audit-log.md) plugin needs a user for its entries. If it logs this resource, use the bare methods for such a job.
+The [Audit Log](/docs/tutorial/Plugins/audit-log/) plugin needs a user for its entries. If it logs this resource, use the bare methods for such a job.
 
 ## Troubleshooting
 

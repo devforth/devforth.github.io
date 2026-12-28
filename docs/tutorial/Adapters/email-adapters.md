@@ -45,7 +45,7 @@ const adapter = new EmailAdapterSmtp({
 });
 ```
 
-Pass the adapter to a plugin that sends emails, for example [Email password reset](https://adminforth.dev/docs/tutorial/Plugins/email-password-reset.md).
+Pass the adapter to a plugin that sends emails, for example [Email password reset](/docs/tutorial/Plugins/email-password-reset/).
 
 Optional settings:
 
