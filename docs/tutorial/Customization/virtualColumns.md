@@ -238,7 +238,7 @@ query.filters = [
 Notes:
 - `insecureRawNoSQL` is Mongo-only. For SQL databases, use `insecureRawSQL`.
 - If both `field`/`operator`/`value` and `insecureRawNoSQL` are present in one filter object, validation will fail.
-- `insecureRawSQL` is ignored by the Mongo connector.
+- `insecureRawSQL` is ignored by the Mongo connector. With [strictFilters](https://adminforth.dev/docs/tutorial/glossary.md#strictfilters) it is an error.
 
 ## Virtual columns for editing.
 
