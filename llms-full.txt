@@ -11439,6 +11439,17 @@ columns: [
 
 Without a type the log shows `Type is not defined for column ...`, and with `NODE_ENV=production` the app exits at start.
 
+When MongoDB stores the key of a record as `ObjectId`, AdminForth returns it as text. `Filters` find the record by this text. Turn it back into an `ObjectId` for your own MongoDB queries, for `insecureRawNoSQL` and to save it as a reference in a new record:
+
+```ts
+import { ObjectId } from 'mongodb';
+
+const post = await admin.resource('posts').get(Filters.EQ('slug', 'hello'));
+await admin.resource('comments').create({ post_id: new ObjectId(String(post._id)), text: 'Hi' });
+```
+
+A reference that is already stored as `ObjectId` stays an `ObjectId` when it is edited, in the admin panel and with `update()`.
+
 #### DuckDB
 ```bash
 pnpm add @adminforth/connector-duckdb
@@ -19591,7 +19602,7 @@ Two things to keep in mind:
 
 An export reads the records the same way the list does for the user who started it: it needs the `list` permission of the resource, the row-scoping `list.beforeDatasourceRequest` hooks narrow it, so a user exports only the rows of their own list, and the `list.afterDatasourceResponse` hooks run on the exported records. A big export via upload reads as the user who started the job, and fails when that user cannot be resolved anymore.
 
-An import writes every row the same way the create and edit forms would for the user who started it. Each row is checked against the `create` or `edit` permission of the resource and against its row scope, so a row whose primary key belongs to a record the user cannot see fails with "not found" instead of overwriting it. The column rules of the forms apply too (`backendOnly`, `editReadonly`, `showIn.create` / `showIn.edit` with their `allowModifyWhenNotShowIn*` escapes):
+An import writes every row the same way the create and edit forms would for the user who started it. Each row is checked against the `create` or `edit` permission of the resource and against its row scope, so a row whose primary key belongs to a record the user cannot see fails with "not found" instead of overwriting it. Rows of existing records also need the `list` permission, because the row scope is the one of the list. The column rules of the forms apply too (`backendOnly`, `editReadonly`, `showIn.create` / `showIn.edit` with their `allowModifyWhenNotShowIn*` escapes):
 
 - An existing record gets only the cells which differ from what is stored, so columns hidden from the edit form, like the primary key or a creation date, import back unchanged without an error. Changing such a cell in the file fails that row.
 - A new record gets only its non-empty cells, empty cells take the column default. A filled cell of a column hidden from the create form fails that row, unless the column allows it with `allowModifyWhenNotShowInCreate`. A `fillOnCreate` column, like a generated primary key, keeps the ids of the file only with `allowModifyWhenNotShowInCreate: true`.
@@ -21365,6 +21376,8 @@ plugins: [
   }),
 ]
 ```
+
+> An admin of any Microsoft Entra tenant can set the email of a work account to any address, so the adapter trusts it only on the domain of the user principal name (UPN), the name the user signs in with. When the domains differ, the adapter uses the UPN instead of the email. If your users have such accounts, for example `john@corp.com` with the UPN `john@corp.onmicrosoft.com`, open `Manifest` of your app and add `{ "name": "xms_edov" }` to `optionalClaims` → `idToken`: with `useOpenIdConnect: true` the adapter then also trusts emails on domains that the tenant has verified. Emails of personal Microsoft accounts are always trusted with `useOpenIdConnect: true`.
 
 #### Twitch Adapter
 
@@ -23497,7 +23510,7 @@ Type into the input and (after debounce) the backend receives the term as a filt
 }
 ```
 
-`price` (marked `exact`) will be compared for exact match (no wildcards). Numeric heuristics may be applied in future versions (current implementation sends the same OR group regardless of numeric content — adjust logic in hook if you need number detection).
+`price` (marked `exact`) is compared for an exact match (no wildcards). It is not in the group above, because a number column can't hold `pent`: a column whose type does not fit the term is left out of the search. A search for `100` checks `price` too. When the term fits none of the columns, the list is empty.
 
 Press Enter to apply immediately without waiting for the debounce delay. Clearing the input removes the universal filter group entirely.
 
@@ -23884,14 +23897,9 @@ Mapping an extension to a content type which browsers execute (`text/html`, `ima
 
 Requesting an upload URL requires permission to write the record the file belongs to: `edit` on the target record when editing an existing one, `create` otherwise. Users who can only view the resource get `403` even if they call the API directly, and `maxFileSize` is enforced on the backend as well, not only in the browser.
 
-When a user saves a record, every new path in `pathColumnName` must be one of these, otherwise the save is refused with `You can save only files you uploaded`:
+When a user saves a record, a path which other records already store is accepted only when the user can see these records, e.g. when they clone one, or when the storage serves its files publicly. Otherwise the save is refused with `You can save only files you uploaded`. New uploads, the `suggestOnCreate` value of the column and paths set by your own `beforeSave` hooks are always accepted.
 
-- a path issued to this user for an upload in the last 24 hours, or returned by [`getUploadUrl`](https://adminforth.dev/docs/tutorial/Plugins/05-1-upload-api.md)
-- a path stored in a record of the same resource which the user can see, e.g. when they clone it
-
-So a user can't put the path of a hidden file into their own record to download or delete it. Paths set by your own `beforeSave` hooks are not checked. If your backend code writes a path on its own, use the [upload helpers](https://adminforth.dev/docs/tutorial/Plugins/05-1-upload-api.md), or call `asSystem()` without `adminUser`.
-
-> ☝ The issued paths are kept in the memory of the process. With several app instances, the save has to reach the instance which issued the upload URL, e.g. with sticky sessions. After a restart, a file which was uploaded but not saved yet has to be uploaded again.
+> ☝ A save can look the path up in every upload column of the app, so add a database index on `pathColumnName` to tables with many thousands of records.
 
 ### Image generation
 
