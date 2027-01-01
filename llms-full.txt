@@ -6685,7 +6685,7 @@ new AdminForth({
 })
 ```
 
-The format is `requests/period`, where period can use `s`, `m`, `h`, or `d`.
+The format is `requests/period`, where period can use `s`, `m`, `h`, or `d`. A sign-in with the OAuth plugin counts as two requests.
 Because rate limits are keyed by client IP, configure `auth.clientIpHeader` when AdminForth runs behind a trusted CDN or reverse proxy. See [Trusting client IP addresses](#trusting-client-ip-addresses).
 > Without `auth.clientIpHeader` AdminForth trusts `X-Forwarded-For` and similar headers only from proxies on private addresses. If such a proxy passes the client's `x-forwarded-for: 1.1.1.1` through unchanged, the client can still change its IP and skip the rate limit.
 
@@ -11966,6 +11966,8 @@ pnpm add @adminforth/email-adapter-aws-ses
 
 Enables email delivery via [Amazon Simple Email Service (SES)](https://aws.amazon.com/ses/), suitable for high-volume, programmatic email sending.
 
+Write `sendFrom` in plain ASCII for SES. A sender name with other letters has to be a MIME encoded-word, for example `=?UTF-8?B?0KDQvtC80LDRiNC60LA=?= <no-reply@example.com>`.
+
 ### Mailgun Email Adapter
 
 ```bash
@@ -12004,12 +12006,14 @@ Optional settings:
 | Option | Default | Description |
 |---|---|---|
 | `secure` | `true` for port 465, `false` otherwise | Use TLS from the start of the connection. When `false`, the connection is upgraded with STARTTLS. |
-| `requireTLS` | `true` | Refuse to send if the connection can't be encrypted. |
+| `requireTLS` | `true` | Refuse to send if the connection can't be encrypted. `false` does not turn off the check of the certificate. |
 | `connectionTimeout` | `10000` | How long to wait for the connection to open, in milliseconds. |
 | `greetingTimeout` | `10000` | How long to wait for the server's greeting once connected, in milliseconds. |
 | `socketTimeout` | `60000` | How long to wait for the server to respond before sending fails, in milliseconds. |
 
 Many cloud providers block outgoing connections on port 25, so use port 587 or 465.
+
+If your server has a self-signed or company certificate, start Node with `NODE_EXTRA_CA_CERTS=/path/to/ca.pem`. Set the variable in the environment before Node starts (shell, Docker, systemd), `node --env-file` is too late for it.
 
 For local development with a mail catcher such as [Mailpit](https://mailpit.axllent.org/), which has no TLS, turn off `requireTLS`:
 
@@ -12239,13 +12243,13 @@ pnpm add @adminforth/key-value-adapter-leveldb
 
 > If pnpm stops with `ERR_PNPM_IGNORED_BUILDS`, set `classic-level: false` under `allowBuilds` in `pnpm-workspace.yaml` and run `pnpm install` again. The package works without its install script. New apps made with `create-app` already have this line.
 
-1) Go to the [Cloudflare dashboard](https://dash.cloudflare.com/) and create new bucket. Get bucket URL.
+1) Go to the [Cloudflare dashboard](https://dash.cloudflare.com/) and create new bucket. Copy the S3 API address of the account, without the bucket name at the end. In the settings of the bucket add a CORS policy with the methods GET, PUT and HEAD, all headers and the address of your admin panel, because the browser uploads files straight to the bucket.
 2) Get R2 Access key id and Secret access key
 3) Add in the .env file: 
 ```
 R2_ACCESS_KEY_ID=your_access_key_id
 R2_SECRET_ACCESS_KEY=your_secret_access_key
-R2_ENDPOINT_URL=your_bucket_url
+R2_ENDPOINT_URL=https://<account-id>.r2.cloudflarestorage.com
 R2_BUCKET_NAME=your_bucket_name
 R2_BUCKET_REGION=auto
 ```
@@ -18037,7 +18041,7 @@ Plugin allows to reset password for admin users who forgot their password by sen
 
 ### Email normalization
 
-The plugin applies the column's [`normalize`](/docs/tutorial/Customization/standardPagesTuning/#normalize-values-before-saving) callback before validating and looking up the submitted email. It uses the normalized value in the reset token, for token confirmation, and as the email delivery address.
+The plugin applies the column's [`normalize`](/docs/tutorial/Customization/standardPagesTuning/#normalize-values-before-saving) callback before validating and looking up the submitted email. The email goes to the address which is stored in the account, and the reset token holds the same address.
 
 For example, configure the email column to make password reset and login insensitive to surrounding whitespace and letter case:
 
@@ -21408,7 +21412,15 @@ plugins: [
 ]
 ```
 
-> The adapter ignores an email that is not verified in Keycloak, because Keycloak users can set any address on their own account. A user without a verified email can sign in only if their Keycloak account is already connected. Turn on `Email verified` for users you create by hand, or `Realm settings` → `Login` → `Verify email` to make users confirm it themselves.
+> The adapter ignores an email that is not verified in Keycloak, because Keycloak users can set any address on their own account. A user without a verified email can sign in only if their Keycloak account is already connected. Turn on `Email verified` for the users whose address you have checked, or `Realm settings` → `Login` → `Verify email` to make users confirm it themselves. `Verify email` needs a mail server in `Realm settings` → `Email`: without one, users whose email is not verified can not sign in to anything in this realm. For users from LDAP or another identity provider turn on `Trust Email` in the settings of that provider, if you trust its addresses. It works only for people who sign in through that provider for the first time after this. For those who are already in Keycloak turn on `Email verified`.
+
+> Leave `Require PKCE` of the Keycloak client off (older versions: leave `PKCE Method` empty). If the realm or the client signs ID tokens with HS256, HS384 or HS512, set `useOpenIdConnect: false`.
+
+To use two realms in one panel, give the second adapter a class name of its own, because AdminForth finds adapters by it:
+
+```typescript
+class StaffKeycloakOauth2 extends AdminForthAdapterKeycloakOauth2 {}
+```
 
 #### Microsoft Adapter
 
