@@ -54,6 +54,10 @@ When user clicks the "Save" button from create page, AdminForth makes a request 
 
 ![Saving data on create page](image-26.png)
 
+To save the record with your own code, return `{ ok: false, redirectToRecordId: <id of the record> }` from `create.beforeSave`. AdminForth then saves nothing itself and opens the show page of that record.
+
+In `create.afterSave` the `record` has only the columns of the table. The values that the user entered into [virtual columns](/docs/tutorial/Customization/virtualColumns/) are in `recordWithVirtualColumns`.
+
 ### Example: modify the created object before it is saved to the database
 
 Let's add reference to `adminUser` when user creates a new apartment:

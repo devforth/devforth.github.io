@@ -168,4 +168,6 @@ curl -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
   }'
 ```
 
+`secret_token` must be equal to `webhookSecret`. If it is not, the adapter refuses the requests with status 401 and prints one warning to the server log, and the bot does not answer. Telegram shows the failed delivery in `getWebhookInfo`.
+
 Telegram does not provide a user time zone in message updates, so the adapter sends `UTC` as `userTimeZone`.

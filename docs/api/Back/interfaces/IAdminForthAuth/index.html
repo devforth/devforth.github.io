@@ -28,8 +28,8 @@
 <script src="/scripts/adminforth.js"></script>
 <script src="/scripts/tluma-config.js"></script>
 <script src="https://tluma.ai/widget.js" async></script><link rel="stylesheet" href="/assets/css/styles.9f8c556c.css">
-<script src="/assets/js/runtime~main.87164cb1.js" defer="defer"></script>
-<script src="/assets/js/main.2fd19fa3.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.25d5c2ff.js" defer="defer"></script>
+<script src="/assets/js/main.4e5248c1.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -59,10 +59,13 @@
 <hr>
 <h3 class="anchor anchorTargetStickyNavbar_DKcC" id="getclientip">getClientIp()<a href="#getclientip" class="hash-link" aria-label="Direct link to getClientIp()" title="Direct link to getClientIp()" translate="no">​</a></h3>
 <blockquote>
-<p><strong>getClientIp</strong>(<code>headers</code>): <code>string</code></p>
+<p><strong>getClientIp</strong>(<code>headers</code>, <code>options?</code>): <code>string</code></p>
 </blockquote>
+<p>Returns the public IP address of the client, or null when it has a private one.
+With <code>allowPrivate</code> a private address is returned too: use it for rate limit keys,
+otherwise all clients of a local network share one limit.</p>
 <h4 class="anchor anchorTargetStickyNavbar_DKcC" id="parameters-2">Parameters<a href="#parameters-2" class="hash-link" aria-label="Direct link to Parameters" title="Direct link to Parameters" translate="no">​</a></h4>
-<table><thead><tr><th>Parameter</th><th>Type</th></tr></thead><tbody><tr><td><code>headers</code></td><td><code>any</code></td></tr></tbody></table>
+<table><thead><tr><th>Parameter</th><th>Type</th></tr></thead><tbody><tr><td><code>headers</code></td><td><code>any</code></td></tr><tr><td><code>options?</code></td><td>{ <code>allowPrivate?</code>: <code>boolean</code>; }</td></tr><tr><td><code>options.allowPrivate?</code></td><td><code>boolean</code></td></tr></tbody></table>
 <h4 class="anchor anchorTargetStickyNavbar_DKcC" id="returns-2">Returns<a href="#returns-2" class="hash-link" aria-label="Direct link to Returns" title="Direct link to Returns" translate="no">​</a></h4>
 <p><code>string</code></p>
 <hr>

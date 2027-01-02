@@ -94,8 +94,12 @@ await adapter.complete({
 
 Then output will be like:
 
-```ts
-{ content: '{"capital":"Paris"}', finishReason: 'stop' }
+```
+Reasoning chunk: **Explaining
+Reasoning chunk:  ABS brakes**
+Output chunk: ABS
+Output chunk:  stops the wheels
+Output chunk:  from locking
 ```
 
 ## OpenAI Responses Completion Adapter
@@ -125,6 +129,8 @@ new CompletionAdapterOpenAIResponses({
 You can specify any GPT model you need. The default is `gpt-6-luna`, the cheapest GPT-6 model; use `gpt-6.1-terra` or `gpt-6.2-sol` for harder tasks.
 
 By default, this adapter uses the OpenAI `responses` API (`v1/responses`) unless `useCompletionApi` is set to `true`. If `useCompletionApi` is `true`, it uses the older Chat Completions API (`v1/chat/completions`). 
+
+Set `dumpRawRequest: true` to print the JSON body of every request to the `responses` API to the server log. It has all prompts in it, so use it only while you look for a problem. The API key is not printed.
 
 ### Using with OpenAI-compatible API providers (for example based on self-hosted vLLM docker images)
 

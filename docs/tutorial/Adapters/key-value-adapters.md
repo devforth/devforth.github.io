@@ -62,6 +62,8 @@ const adapter = new LevelDBKeyValueAdapter({
 adapter.set('test-key', 'test-value', 120);
 ```
 
+Pass `dbOptions` to set [options of the `level` package](https://github.com/Level/classic-level#db--new-classiclevellocation-options), for example `dbOptions: { cacheSize: 64 * 1024 * 1024 }`.
+
 ## Resource-based adapter
 ```bash
 pnpm add @adminforth/key-value-adapter-resource
@@ -125,7 +127,7 @@ export default {
     },
     {
       name: 'value',
-      type: AdminForthDataTypes.STRING,
+      type: AdminForthDataTypes.TEXT, // a STRING column can't store an empty value
     },
     {
       name: 'collection',

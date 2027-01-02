@@ -27,6 +27,8 @@ Next variants are supported:
 * `warning`
 * `info`
 
+To show HTML instead of plain text pass `messageHtml`, it works in `alert` and in `confirm`. It is inserted as is, so escape every value that comes from a user or from the database.
+
 ### Making alert responsive
 You can pass buttons in the alert method and receive a response like:
 

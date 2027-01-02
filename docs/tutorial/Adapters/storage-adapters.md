@@ -39,6 +39,8 @@ Provides S3 compatible interface for object storage services such as MinIO, Wasa
 
 It supports the same `strictContentType` option as the Amazon S3 adapter since version 1.2.0, see [Strict content type](#strict-content-type).
 
+With `s3ACL: 'public-read'` the links go to the endpoint of the bucket. Set `publicBaseUrl` when the files are open under another address, for example a CDN or a public R2 domain: `publicBaseUrl: 'https://files.example.com'`.
+
 ### How the adapter works
 
 The Amazon S3 adapter uses tagging to mark objects with the special tag `adminforth-candidate-for-cleanup`, and then creates a lifecycle rule that automatically expires objects with that tag.

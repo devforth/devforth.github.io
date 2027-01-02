@@ -42,10 +42,10 @@ Now create file `ApartsPie.vue` in the `custom` folder of your project:
               dataPointSelection: function (event, chartContext, config) {
                 if (config.selectedDataPoints[0].length) {
                   const selectedRoomsCount = data[config.dataPointIndex].rooms;
-                  list.setFilter({field: 'number_of_rooms', operator: 'eq', value: selectedRoomsCount});
+                  list.setFilter({field: 'number_of_rooms', operator: AdminForthFilterOperators.EQ, value: selectedRoomsCount});
                 } else {
                   // clear filter
-                  list.setFilter({field: 'number_of_rooms', operator: 'eq', value: undefined});
+                  list.setFilter({field: 'number_of_rooms', operator: AdminForthFilterOperators.EQ, value: undefined});
                 }
               }
             }
@@ -70,7 +70,9 @@ Now create file `ApartsPie.vue` in the `custom` folder of your project:
   
   
   <script setup lang="ts">
-  import { onMounted, ref, Ref, computed } from 'vue';
+  import { onMounted, ref, computed } from 'vue';
+  import type { Ref } from 'vue';
+  import { AdminForthFilterOperators } from '@/types/Common';
   import { PieChart } from '@/afcl';
   import { callApi } from '@/utils';
   import { useAdminforth } from '@/adminforth';
@@ -92,16 +94,17 @@ Now create file `ApartsPie.vue` in the `custom` folder of your project:
   });
 
   onMounted(async () => {
-    try {
-    data.value = await callApi({ path: '/api/aparts-by-room-percentages', method: 'GET' });
-    } catch (error) {
+    const res = await callApi({ path: '/api/aparts-by-room-percentages', method: 'GET' });
+    if (!res) return; // the request failed, callApi has already shown a message
+    if (res.error) {
       alert({
-        message: `Error fetching data: ${error.message}`,
+        message: `Error fetching data: ${res.error}`,
         variant: 'danger',
         timeout: 'unlimited'
       });
       return;
     }
+    data.value = res;
   })
   
   </script>
@@ -156,7 +159,9 @@ import * as z from 'zod';
 
 Install and import Zod before using this pattern: `pnpm add zod` or `npm install zod`, then `import * as z from 'zod';`. `admin.express.withSchema(...)` will convert the Zod schema to OpenAPI for you.
 
-> ☝️ Please note that we are using [Frontend API](/docs/api/FrontendAPI/interfaces/FrontendAPIInterface/) `list.setFilter({field: 'number_of_rooms', operator: 'eq', value: selectedRoomsCount});` to set filter when we are located on apartments list page
+> ☝️ Please note that we are using [Frontend API](/docs/api/FrontendAPI/interfaces/FrontendAPIInterface/) `list.setFilter({field: 'number_of_rooms', operator: AdminForthFilterOperators.EQ, value: selectedRoomsCount});` to set filter when we are located on apartments list page
+
+> ☝️ `list.clearFilters()` removes all filters. `list.silentRefresh()` reads the rows on the page again without a loader, and `list.silentRefreshRow(record._primaryKeyValue)` reads only one of them.
 
 > ☝️ The outer `admin.express.withSchema(...)` wrapper makes this custom Express route appear in `/api/v1/openapi.json` and `/api-docs`.
 
@@ -395,7 +400,7 @@ A minimal page which implements the contract:
         <Input v-model="username" type="text" name="username" autocomplete="username" class="w-full"
           :placeholder="coreStore.config?.usernameFieldName" required />
         <Input v-model="password" type="password" name="password" autocomplete="current-password" class="w-full"
-          placeholder="••••••••" required @keydown.enter="login" />
+          placeholder="••••••••" required @keydown.enter.stop="login" />
         <Checkbox v-if="coreStore.config?.rememberMeDuration" v-model="rememberMe">
           {{ $t('Remember me') }}
         </Checkbox>
@@ -434,10 +439,12 @@ import { Button, Checkbox, Input, Spinner } from '@/afcl';
 import { useCoreStore } from '@/stores/core';
 import { useUserStore } from '@/stores/user';
 import { callAdminForthApi, formatComponent, getCustomComponent } from '@/utils';
+import { useI18n } from 'vue-i18n';
 
 const coreStore = useCoreStore();
 const userStore = useUserStore();
 const router = useRouter();
+const { t } = useI18n();
 
 const username = ref('');
 const password = ref('');
@@ -465,6 +472,13 @@ function setLoginParam(name: string, value: unknown) {
 }
 
 async function login() {
+  // Enter in the password field comes here also while the button is disabled
+  if (inProgress.value) return;
+  if (disableLoginButton.value) {
+    error.value = t('Please complete all steps before signing in');
+    failedLoginAttempts.value++;
+    return;
+  }
   inProgress.value = true;
   const resp = await callAdminForthApi({
     path: '/login',
@@ -476,6 +490,10 @@ async function login() {
       rememberMe: rememberMe.value,
     },
   });
+  if (!resp) { // no answer, callAdminForthApi has already shown a message
+    inProgress.value = false;
+    return;
+  }
   if (resp.error) {
     error.value = resp.error;
     failedLoginAttempts.value++;
@@ -592,7 +610,7 @@ For this demo we will use text-analyzer package:
 
 ```bash 
 cd custom
-pnpm i text-analyzer
+pnpm i --ignore-workspace text-analyzer
 ```
 
 > ☝️ Expose a `click` method via `defineExpose({ click })` and do **not** add `@click` handlers inside the component template. AdminForth wraps each `threeDotsDropdownItems` component in a menu item that calls the exposed `click()` method on click or keyboard activation and closes the dropdown automatically. Using both `@click` in the template and `defineExpose({ click })` will run your handler twice.
@@ -655,7 +673,7 @@ Install used icon:
 
 ```sh
 cd custom
-pnpm i @iconify-prerendered/vue-mdi
+pnpm i --ignore-workspace @iconify-prerendered/vue-mdi
 ```
 
 ## List table row replace injection
@@ -806,7 +824,7 @@ The header is a Tailwind [size container](https://github.com/tailwindlabs/tailwi
 ```html title="./custom/UniversalQuickSearch.vue"
 <template>
   <div class="w-full @4xl/header:w-64">
-    <Input v-model="term" fullWidth :placeholder="$t('Search')" />
+    <Input v-model="term" type="text" fullWidth :placeholder="$t('Search')" />
   </div>
 </template>
 

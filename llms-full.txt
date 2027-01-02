@@ -80,7 +80,7 @@ CLI options:
 > - SQLite — `sqlite://.db.sqlite`. If database not yet exists it will be created
 > - PostgreSQL — `postgresql://user:password@localhost:5432/dbname`
 > - MongoDB — `mongodb://localhost:27017/dbname`
-> - Clickhouse — `clickhouse://localhost:8123/dbname`
+> - Clickhouse — `clickhouse://localhost:8123/dbname`, over TLS `clickhouse://user:password@host:8443/dbname?secure=true`
 > - MySQL — `mysql://user:password@localhost:3306/dbname`
 
 #### Understand the generated Project Structure
@@ -1655,7 +1655,25 @@ cd custom
 And simply do `pnpm install` for the package you need:
 
 ```bash
-pnpm i <some package> -D
+pnpm i --ignore-workspace <some package> -D
+```
+
+AdminForth reads the version of the package from `custom/pnpm-lock.yaml`. Without `--ignore-workspace` pnpm 10 and 11 write it into the lock file of the app instead, and the app does not start.
+
+If a package has to be registered with `app.use()`, do it in a file and set `vueUsesFile`. You can import global styles there too:
+
+```ts title='./custom/vue-uses.ts'
+import HighchartsVue from 'highcharts-vue';
+
+export default function (app) {
+  app.use(HighchartsVue);
+}
+```
+
+```ts title='./index.ts'
+customization: {
+  vueUsesFile: '@@/vue-uses.ts',
+}
 ```
 
 ### Editing values component
@@ -2627,6 +2645,10 @@ When user clicks the "Save" button from create page, AdminForth makes a request 
 
 ![Saving data on create page](image-26.png)
 
+To save the record with your own code, return `{ ok: false, redirectToRecordId: <id of the record> }` from `create.beforeSave`. AdminForth then saves nothing itself and opens the show page of that record.
+
+In `create.afterSave` the `record` has only the columns of the table. The values that the user entered into [virtual columns](/docs/tutorial/Customization/virtualColumns/) are in `recordWithVirtualColumns`.
+
 #### Example: modify the created object before it is saved to the database
 
 Let's add reference to `adminUser` when user creates a new apartment:
@@ -3413,17 +3435,21 @@ const topCountries = computed(() => {
 
 onMounted(async () => {
   // Fetch data from the API
-  try {
-    data.value = await callApi({path: '/api/dashboard/', method: 'GET'});
-  } catch (error) {
+  const res = await callApi({path: '/api/dashboard/', method: 'GET'});
+  if (!res) return; // the request failed, callApi has already shown a message
+  if (res.error) {
     alert({
-      message: t(`Error fetching data: {message}`, { message: error.message }),
+      message: t(`Error fetching data: {message}`, { message: res.error }),
       variant: 'danger',
     });
+    return;
   }
+  data.value = res;
 })
 </script>
 ```
+
+> ☝️ `callApi` does not throw when a request fails, so a `catch` around it never runs. Without a connection, after an HTML error page or for a user who is not logged in it shows a message or opens the login page itself and returns nothing. When your API answers an error as JSON, for example `res.status(500).json({ error: '...' })`, you get this object like any other answer, so check it.
 
 > ☝️ The grid follows the width of the page content, not of the screen: the sidebar and the agent panel take part of it. `@container` on the root makes it a size container, `@xl:`, `@4xl:` and `@6xl:` switch the columns by its width.
 
@@ -3682,6 +3708,10 @@ import { Link } from '@/afcl';
 
 If you set `sidebarAndHeader: 'none'` in the `meta` object, it will not include default layout like sidebar and header, so you can create your own layout for this page. 
 
+#### Load a page together with the admin panel
+
+The code of a page is loaded when the user opens it, only the page with `homepage: true` is loaded at once. Set `isStaticRoute: true` in a menu item with `component` to load this page at once too, or `isStaticRoute: false` in the homepage item to load it later.
+
 #### Disable redirects to login page (Public pages)
 
 Any route which has sidebar and header (e.g. default CRUD pages or menu item with `component`) uses internal AdminForth REST API to fetch menu items and user information, so it passes authentication check and if authentication cookie is not provided or has expired JWT user gets redirected to the login page.
@@ -3876,6 +3906,8 @@ Next variants are supported:
 * `danger`
 * `warning`
 * `info`
+
+To show HTML instead of plain text pass `messageHtml`, it works in `alert` and in `confirm`. It is inserted as is, so escape every value that comes from a user or from the database.
 
 #### Making alert responsive
 You can pass buttons in the alert method and receive a response like:
@@ -4096,10 +4128,10 @@ Now create file `ApartsPie.vue` in the `custom` folder of your project:
               dataPointSelection: function (event, chartContext, config) {
                 if (config.selectedDataPoints[0].length) {
                   const selectedRoomsCount = data[config.dataPointIndex].rooms;
-                  list.setFilter({field: 'number_of_rooms', operator: 'eq', value: selectedRoomsCount});
+                  list.setFilter({field: 'number_of_rooms', operator: AdminForthFilterOperators.EQ, value: selectedRoomsCount});
                 } else {
                   // clear filter
-                  list.setFilter({field: 'number_of_rooms', operator: 'eq', value: undefined});
+                  list.setFilter({field: 'number_of_rooms', operator: AdminForthFilterOperators.EQ, value: undefined});
                 }
               }
             }
@@ -4124,7 +4156,9 @@ Now create file `ApartsPie.vue` in the `custom` folder of your project:
   
   
   <script setup lang="ts">
-  import { onMounted, ref, Ref, computed } from 'vue';
+  import { onMounted, ref, computed } from 'vue';
+  import type { Ref } from 'vue';
+  import { AdminForthFilterOperators } from '@/types/Common';
   import { PieChart } from '@/afcl';
   import { callApi } from '@/utils';
   import { useAdminforth } from '@/adminforth';
@@ -4146,16 +4180,17 @@ Now create file `ApartsPie.vue` in the `custom` folder of your project:
   });
 
   onMounted(async () => {
-    try {
-    data.value = await callApi({ path: '/api/aparts-by-room-percentages', method: 'GET' });
-    } catch (error) {
+    const res = await callApi({ path: '/api/aparts-by-room-percentages', method: 'GET' });
+    if (!res) return; // the request failed, callApi has already shown a message
+    if (res.error) {
       alert({
-        message: `Error fetching data: ${error.message}`,
+        message: `Error fetching data: ${res.error}`,
         variant: 'danger',
         timeout: 'unlimited'
       });
       return;
     }
+    data.value = res;
   })
   
   </script>
@@ -4210,7 +4245,9 @@ import * as z from 'zod';
 
 Install and import Zod before using this pattern: `pnpm add zod` or `npm install zod`, then `import * as z from 'zod';`. `admin.express.withSchema(...)` will convert the Zod schema to OpenAPI for you.
 
-> ☝️ Please note that we are using [Frontend API](/docs/api/FrontendAPI/interfaces/FrontendAPIInterface/) `list.setFilter({field: 'number_of_rooms', operator: 'eq', value: selectedRoomsCount});` to set filter when we are located on apartments list page
+> ☝️ Please note that we are using [Frontend API](/docs/api/FrontendAPI/interfaces/FrontendAPIInterface/) `list.setFilter({field: 'number_of_rooms', operator: AdminForthFilterOperators.EQ, value: selectedRoomsCount});` to set filter when we are located on apartments list page
+
+> ☝️ `list.clearFilters()` removes all filters. `list.silentRefresh()` reads the rows on the page again without a loader, and `list.silentRefreshRow(record._primaryKeyValue)` reads only one of them.
 
 > ☝️ The outer `admin.express.withSchema(...)` wrapper makes this custom Express route appear in `/api/v1/openapi.json` and `/api-docs`.
 
@@ -4449,7 +4486,7 @@ A minimal page which implements the contract:
         <Input v-model="username" type="text" name="username" autocomplete="username" class="w-full"
           :placeholder="coreStore.config?.usernameFieldName" required />
         <Input v-model="password" type="password" name="password" autocomplete="current-password" class="w-full"
-          placeholder="••••••••" required @keydown.enter="login" />
+          placeholder="••••••••" required @keydown.enter.stop="login" />
         <Checkbox v-if="coreStore.config?.rememberMeDuration" v-model="rememberMe">
           {{ $t('Remember me') }}
         </Checkbox>
@@ -4488,10 +4525,12 @@ import { Button, Checkbox, Input, Spinner } from '@/afcl';
 import { useCoreStore } from '@/stores/core';
 import { useUserStore } from '@/stores/user';
 import { callAdminForthApi, formatComponent, getCustomComponent } from '@/utils';
+import { useI18n } from 'vue-i18n';
 
 const coreStore = useCoreStore();
 const userStore = useUserStore();
 const router = useRouter();
+const { t } = useI18n();
 
 const username = ref('');
 const password = ref('');
@@ -4519,6 +4558,13 @@ function setLoginParam(name: string, value: unknown) {
 }
 
 async function login() {
+  // Enter in the password field comes here also while the button is disabled
+  if (inProgress.value) return;
+  if (disableLoginButton.value) {
+    error.value = t('Please complete all steps before signing in');
+    failedLoginAttempts.value++;
+    return;
+  }
   inProgress.value = true;
   const resp = await callAdminForthApi({
     path: '/login',
@@ -4530,6 +4576,10 @@ async function login() {
       rememberMe: rememberMe.value,
     },
   });
+  if (!resp) { // no answer, callAdminForthApi has already shown a message
+    inProgress.value = false;
+    return;
+  }
   if (resp.error) {
     error.value = resp.error;
     failedLoginAttempts.value++;
@@ -4646,7 +4696,7 @@ For this demo we will use text-analyzer package:
 
 ```bash 
 cd custom
-pnpm i text-analyzer
+pnpm i --ignore-workspace text-analyzer
 ```
 
 > ☝️ Expose a `click` method via `defineExpose({ click })` and do **not** add `@click` handlers inside the component template. AdminForth wraps each `threeDotsDropdownItems` component in a menu item that calls the exposed `click()` method on click or keyboard activation and closes the dropdown automatically. Using both `@click` in the template and `defineExpose({ click })` will run your handler twice.
@@ -4709,7 +4759,7 @@ Install used icon:
 
 ```sh
 cd custom
-pnpm i @iconify-prerendered/vue-mdi
+pnpm i --ignore-workspace @iconify-prerendered/vue-mdi
 ```
 
 ### List table row replace injection
@@ -4860,7 +4910,7 @@ The header is a Tailwind [size container](https://github.com/tailwindlabs/tailwi
 ```html title="./custom/UniversalQuickSearch.vue"
 <template>
   <div class="w-full @4xl/header:w-64">
-    <Input v-model="term" fullWidth :placeholder="$t('Search')" />
+    <Input v-model="term" type="text" fullWidth :placeholder="$t('Search')" />
   </div>
 </template>
 
@@ -5199,6 +5249,7 @@ If your operation can be expressed more efficiently as a single batched query (e
 | `showIn.bulkButton` | `boolean` | Show as a button in the floating bar which takes the place of the list pagination when rows are checked. |
 | `bulkHandler` | `async ({ recordIds, adminUser, adminforth, resource, response, tr }) => { ok, error?, successMessage? }` | Called with all selected IDs at once. Falls back to calling `action` per record in parallel if omitted. |
 | `bulkConfirmationMessage` | `string` | Confirmation dialog text shown before the bulk action executes. |
+| `bulkDangerous` | `boolean` | Shows the bulk button, the icon and the main button of the confirmation dialog in red. |
 | `bulkSuccessMessage` | `string` | Success message shown after the bulk operation. Defaults to `"N out of M items processed successfully"`. |
 
 #### Access Control
@@ -6279,7 +6330,7 @@ The rules with `strictFilters`:
 | `isEmpty`, `isNotEmpty` | `Filters.IS_EMPTY`, `IS_NOT_EMPTY` | Records without a value (NULL), or with one. `''` and `[]` are values |
 | `and`, `or` | `Filters.AND`, `Filters.OR` | An empty `and` finds all records, but inside another group it is an error. An empty `or` finds nothing |
 
-- An empty string in a filter means `null`, except in columns with the type TEXT and as an item of a list column. `undefined` is an error.
+- An empty string in a filter means `null`, except in columns with the type TEXT, as an item of a list column, and in a text primary key with `eq`, `ne`, `in` and `nin`. `undefined` is an error.
 - In [list columns](https://adminforth.dev/docs/tutorial/Customization/standardPagesTuning.md#filling-an-array-of-values) `in` and `nin` compare whole items: `'1'` is not `'10'` and not the number `1`. `eq` compares the whole list, `like` and `ilike` find a part of an item too.
 - With `rightField` instead of `value` two columns are compared: `Filters.GT_FIELD('updatedAt', 'createdAt')`. It works with `eq`, `ne`, `gt`, `gte`, `lt` and `lte` and finds records with a value in both columns, `ne` also those with a value in only one of them. Compare columns of the same type: `0.1` of a DECIMAL column is not equal to `0.1` of a FLOAT column on MongoDB.
 - `insecureRawSQL` is put in brackets, so `OR` in it can not turn off the filters next to it. On MongoDB it is an error, use `insecureRawNoSQL` there.
@@ -6686,7 +6737,7 @@ new AdminForth({
 ```
 
 The format is `requests/period`, where period can use `s`, `m`, `h`, or `d`. A sign-in with the OAuth plugin counts as two requests.
-Because rate limits are keyed by client IP, configure `auth.clientIpHeader` when AdminForth runs behind a trusted CDN or reverse proxy. See [Trusting client IP addresses](#trusting-client-ip-addresses).
+Because rate limits are keyed by client IP, configure `auth.clientIpHeader` when AdminForth runs behind a trusted CDN or reverse proxy. See [Trusting client IP addresses](#trusting-client-ip-addresses). A client with a private address, e.g. in an office network or a VPN, is counted by this address. If a proxy sends no client address at all, all its clients share one limit.
 > Without `auth.clientIpHeader` AdminForth trusts `X-Forwarded-For` and similar headers only from proxies on private addresses. If such a proxy passes the client's `x-forwarded-for: 1.1.1.1` through unchanged, the client can still change its IP and skip the rate limit.
 
 ### Password strength
@@ -6799,6 +6850,8 @@ This function is used for:
 - Securely logging user actions e.g. in Audit Log plugin
 - Can be used by your own code e.g. hooks to write first login/last login IP address to db
 
+It returns `null` when the client has a private address. For a rate limit key call `admin.auth.getClientIp(headers, { allowPrivate: true })`, which returns the private address then, so clients of a local network do not share one limit.
+
 By default it takes the last IP address from `X-Forwarded-For` header, but only when the request comes from a private address, which means a proxy in your network sent it. Proxies append the address of their client to the end of this header and keep everything the client sent before it, so the last address is the one added by your nearest proxy.
 When the request comes from a public address, the client is connected directly, so AdminForth ignores the headers and uses the address of the TCP connection. It also uses this address when the header has no valid IP or has a private one.
 AdminForth cannot check how your proxy fills the header. If the proxy passes `X-Forwarded-For` from the client unchanged, the client can spoof it like this:
@@ -6836,23 +6889,7 @@ Proxy should either append client IP address coming from TCP connection to the e
 
 If there are several proxies in a chain (e.g. Cloudflare in front of nginx), the last address in `X-Forwarded-For` belongs to the previous proxy, not to the client, so use `auth.clientIpHeader` as described above.
 
-In Traefik to set `X-Forwarded-For` header you should set `forwardedHeaders` in traefik config:
-
-```yaml
-
- adminforth:
-    build: ./app
-    environment:
-      - NODE_ENV=production
-      ...
-    labels:
-//diff-add
-    - "traefik.http.middlewares.sanitize-headers.headers.customRequestHeaders.X-Forwarded-For=$remote_addr"
-//diff-add
-    # enable middleware
-//diff-add
-    - "traefik.http.routers.adminforth.middlewares=sanitize-headers"
-```
+Traefik does this by default: it removes `X-Forwarded-*` headers sent by the client and appends the address of the TCP connection to `X-Forwarded-For`. It keeps the client's headers only when the client address is listed in `forwardedHeaders.trustedIPs` of the entrypoint, or when `forwardedHeaders.insecure` is set, so don't set them for entrypoints which face the internet.
 
 For nginx you should set `proxy_set_header X-Forwarded-For $remote_addr;` in your nginx config:
 
@@ -6961,7 +6998,7 @@ When a hook returns `{ ok: false }`, AdminForth answers with status `401` and `{
 This is what makes the hook a right place for captcha and other anti-bruteforce checks: the response is the same for existing and
 non-existing users, so an attacker can't use it to find out whether credentials were correct.
 
-If your check needs the user record itself (like two-factor authentication does), use [auth.beforeLoginConfirmation](/docs/api/Back/type-aliases/BeforeLoginConfirmationFunction) instead: it is called after credentials are verified.
+If your check needs the user record itself (like two-factor authentication does), use [auth.beforeLoginConfirmation](/docs/api/Back/type-aliases/BeforeLoginConfirmationFunction) instead: it is called after credentials are verified. It also gets `sessionDuration`, the length of the new session, for example `'30d'` after a login with "Remember me".
 
 ### Tracking failed login attempts
 
@@ -7236,6 +7273,8 @@ export default {
       }
     }
 ```
+`editFieldGroups` and `showFieldGroups` do the same for the edit and show pages. A page without its own groups uses `fieldGroups`, and an empty list turns the groups off on that page.
+
 ### List
 
 #### Default Sorting
@@ -7697,6 +7736,10 @@ And `edit` action will be available as quick action:
 
 ### Show
 
+#### Open levels of a JSON field
+
+Set `extra: { jsonCollapsedLevel: 2 }` in a `JSON` column to choose how many levels are open on the show page and in the popover of a list cell. The default is `1`, and `0` folds the whole value into one line.
+
 #### Next record button
 
 By default, when a user opens a record from the list view, a **Next** button appears on the show page. It allows navigating through records one by one, respecting the current filters and sorting applied in the list. When the user reaches the last record on the current page, AdminForth automatically fetches the next page and continues navigation seamlessly.
@@ -7724,8 +7767,8 @@ Sometimes you want to generate some field value without asking user to fill it. 
 ```typescript title="./resources/apartments.ts" 
 
 export default {
-      name: 'apartments',
-      fields: [
+      resourceId: 'aparts',
+      columns: [
         ...
         {
           name: 'created_at',
@@ -7751,8 +7794,8 @@ Also you can assign adminUser ID by `adminUser.dbUser.id`:
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
-      fields: [
+      resourceId: 'aparts',
+      columns: [
         ...
         {
           name: 'created_by',
@@ -7783,8 +7826,8 @@ This might be used to give user some example value or to suggest some default va
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
-      fields: [
+      resourceId: 'aparts',
+      columns: [
         ...
         {
           name: 'description',
@@ -7800,7 +7843,7 @@ A difference between `fillOnCreate` and `suggestOnCreate`:
 
 * `fillOnCreate` is called on the backend when the record is saved to a database. Value returned by `fillOnCreate` will be saved to the database. A create request which passes its own value for the column is rejected, unless the column has `allowModifyWhenNotShowInCreate: true`.
 * `suggestOnCreate` is just a single value that will be substituted in create form. User can change it before saving the record.
-* `fillOnCreate` should be used when `showIn.create` is a `false` value because if it is `true`, the input will be shown in the create form but then(during actual save to db) it will be overwritten by the value returned by `fillOnCreate`.
+* `fillOnCreate` needs `showIn.create` set to `false`. If the column is shown in the create form, the app stops at start with an error which names the column.
 * `suggestOnCreate` should be used with `showIn.create` set to true because if it is not set, the input will not be shown in the create form and default suggestion will not make sense.
 
 #### Normalize values before saving
@@ -7896,8 +7939,8 @@ This might be useful to better identify the record during editing or to show som
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
-      fields: [
+      resourceId: 'aparts',
+      columns: [
         ...
         {
           name: 'created_at',
@@ -7919,7 +7962,7 @@ You can add `minValue` and `maxValue` limits to columns, so it will show an erro
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
+      resourceId: 'aparts',
       columns: [
         ...
         {
@@ -7942,7 +7985,7 @@ You can add prefix or suffix to inputs by adding `inputPrefix` or `inputSuffix` 
 
 ```typescript title="./resources/users.ts"
 export default {
-      name: 'users',
+      resourceId: 'users',
       columns: [
         ...
         {
@@ -7964,7 +8007,7 @@ You can add `editingNote` to a column to show a note below the input field.
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -7983,7 +8026,7 @@ Whenever you want to have a column to store not a single value but an array of v
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -8012,7 +8055,7 @@ By default it is forbidden to store duplicate values in an array column. To chan
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -8041,7 +8084,7 @@ When you want to create a connection between two resources, you need to add `for
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -8064,7 +8107,7 @@ When foreign resource column is not required, selector will have an 'Unset' opti
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
+      resourceId: 'aparts',
       columns: [
         ...
         {
@@ -8087,7 +8130,7 @@ Enable search in filter dropdown by specifying which fields to search:
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
+      resourceId: 'aparts',
       columns: [
         ...
         {
@@ -8163,7 +8206,7 @@ model sold_property {
 
 ```typescript title="./resources/sold_property.ts"
 export default {
-      name: 'sold_property',
+      resourceId: 'sold_property',
       columns: [
         ...
         {
@@ -8207,7 +8250,7 @@ We recommend to use this validation with regExp, because it validates fields in 
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -8233,11 +8276,13 @@ export default {
   ],
 ```
 
+Add `multiline: true` to a rule to let `^` and `$` match at the start and end of every line. The value then passes when at least one of its lines does.
+
 #### Custom validator
 There might be rare cases, when you want to have your own validation function. For this you can use `validator` callback. It runs on the server: the form calls it to show the error next to the field, and the server calls it again when the record is saved. `record` is the whole record, on edit it is the stored record with the changed values applied:
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -8281,7 +8326,7 @@ You can specify the delay between filtering requests and filtering operator for 
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -8310,7 +8355,7 @@ You can also disabled multiselect on filter page for enumerator columns or forei
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -11066,6 +11111,18 @@ const unsubscribe = websocket.subscribe('/topic-name', (data) => {
 unsubscribe();
 ```
 
+If the connection is lost, for example because the laptop sleeps or the server restarts, AdminForth connects again and restores the subscriptions. Messages published in between are lost, so load the current data again if your component needs it:
+
+```javascript
+const stopListening = websocket.onReconnect(() => {
+  // called every time the connection is back
+  loadData();
+});
+
+// later, for example when the component is unmounted
+stopListening();
+```
+
 On server you can publish data to the topic by calling
 
 ```javascript
@@ -11108,8 +11165,8 @@ Create a component `PropertyCost.vue`:
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, Ref } from 'vue';
-import { ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
+import type { Ref } from 'vue';
 import websocket from '@/websocket';
 import { IconDollarSign } from '@iconify-prerendered/vue-lucide';
 import { Tooltip } from '@/afcl';
@@ -11746,7 +11803,6 @@ services:
   traefik:
     image: "traefik:v2.5"
     command:
-      - "--api.insecure=true"
       - "--providers.docker=true"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
@@ -12194,6 +12250,8 @@ Provides S3 compatible interface for object storage services such as MinIO, Wasa
 
 It supports the same `strictContentType` option as the Amazon S3 adapter since version 1.2.0, see [Strict content type](#strict-content-type).
 
+With `s3ACL: 'public-read'` the links go to the endpoint of the bucket. Set `publicBaseUrl` when the files are open under another address, for example a CDN or a public R2 domain: `publicBaseUrl: 'https://files.example.com'`.
+
 #### How the adapter works
 
 The Amazon S3 adapter uses tagging to mark objects with the special tag `adminforth-candidate-for-cleanup`, and then creates a lifecycle rule that automatically expires objects with that tag.
@@ -12415,8 +12473,12 @@ await adapter.complete({
 
 Then output will be like:
 
-```ts
-{ content: '{"capital":"Paris"}', finishReason: 'stop' }
+```
+Reasoning chunk: **Explaining
+Reasoning chunk:  ABS brakes**
+Output chunk: ABS
+Output chunk:  stops the wheels
+Output chunk:  from locking
 ```
 
 ### OpenAI Responses Completion Adapter
@@ -12446,6 +12508,8 @@ new CompletionAdapterOpenAIResponses({
 You can specify any GPT model you need. The default is `gpt-6-luna`, the cheapest GPT-6 model; use `gpt-6.1-terra` or `gpt-6.2-sol` for harder tasks.
 
 By default, this adapter uses the OpenAI `responses` API (`v1/responses`) unless `useCompletionApi` is set to `true`. If `useCompletionApi` is `true`, it uses the older Chat Completions API (`v1/chat/completions`). 
+
+Set `dumpRawRequest: true` to print the JSON body of every request to the `responses` API to the server log. It has all prompts in it, so use it only while you look for a problem. The API key is not printed.
 
 #### Using with OpenAI-compatible API providers (for example based on self-hosted vLLM docker images)
 
@@ -12548,7 +12612,7 @@ These adapters can analyze image content, extract text from images, identify obj
 ### OpenAI Vision Adapter
 
 ```bash
-pnpm add @adminforth/image-vision-adapter-openai --save
+pnpm add @adminforth/image-vision-adapter-openai
 ```
 
 Integrates AdminForth with OpenAI to provide advanced AI-powered image analysis. It can describe image content, read and extract text from images, identify objects and people, and provide detailed visual insights.
@@ -12617,6 +12681,8 @@ const adapter = new LevelDBKeyValueAdapter({
 adapter.set('test-key', 'test-value', 120);
 ```
 
+Pass `dbOptions` to set [options of the `level` package](https://github.com/Level/classic-level#db--new-classiclevellocation-options), for example `dbOptions: { cacheSize: 64 * 1024 * 1024 }`.
+
 ### Resource-based adapter
 ```bash
 pnpm add @adminforth/key-value-adapter-resource
@@ -12680,7 +12746,7 @@ export default {
     },
     {
       name: 'value',
-      type: AdminForthDataTypes.STRING,
+      type: AdminForthDataTypes.TEXT, // a STRING column can't store an empty value
     },
     {
       name: 'collection',
@@ -12923,6 +12989,8 @@ curl -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
   }'
 ```
 
+`secret_token` must be equal to `webhookSecret`. If it is not, the adapter refuses the requests with status 401 and prints one warning to the server log, and the bot does not answer. Telegram shows the failed delivery in `getWebhookInfo`.
+
 Telegram does not provide a user time zone in message updates, so the adapter sends `UTC` as `userTimeZone`.
 
 ---
@@ -12954,13 +13022,17 @@ The `create-app` command scaffolds a brand new AdminForth application in a speci
 **Usage:**
 
 ```bash
-pnpx adminforth create-app [--app-name <name>] [--db <database_url>]
+pnpx adminforth create-app [--app-name <name>] [--db <database_url>] [--use-pnpm | --use-npm] [--prisma | --no-prisma]
 ```
 
 **Options:**
 
 - **`--app-name`**: The name of your new application. This becomes the project directory. Defaults to `adminforth-app`.
 - **`--db `**: The connection URL for your database. Currently PostgreSQL, MongoDB, SQLite, MySQL, Clickhouse are supported. If not provided, defaults to `sqlite://.db.sqlite`.
+- **`--use-pnpm`** or **`--use-npm`**: The package manager of the new application. Defaults to pnpm.
+- **`--prisma`** or **`--no-prisma`**: Whether to include Prisma migrations for an empty PostgreSQL, MySQL or SQLite database. Defaults to yes.
+
+The command asks for every option that you do not pass. When stdin is closed, for example in CI, it uses the defaults instead.
 
 **Example:**
 
@@ -14050,9 +14122,9 @@ The agent works through the tools and skills of the [MCP Server plugin](/docs/tu
 ### Installation
 
 ```bash
-pnpm add @adminforth/agent --save
-pnpm add @adminforth/mcp --save
-pnpm add @adminforth/completion-adapter-openai-responses --save
+pnpm add @adminforth/agent
+pnpm add @adminforth/mcp
+pnpm add @adminforth/completion-adapter-openai-responses
 ```
 
 Set up the MCP plugin as described in [MCP Server](/docs/tutorial/Plugins/mcp/). The agent does not start without it.
@@ -15254,7 +15326,7 @@ Requires separate table in the database to store logs.
 ### Installation
 
 ```bash
-pnpm add @adminforth/audit-log --save
+pnpm add @adminforth/audit-log
 ```
 
 Create `auditLogs.ts` in `resources` folder:
@@ -16653,13 +16725,13 @@ This also supports vision tasks so you can ask it to e.g. detect dominant color 
 To install the plugin:
 
 ```bash
-pnpm add @adminforth/bulk-ai-flow --save
+pnpm add @adminforth/bulk-ai-flow
 ```
 
 You'll also need an image vision adapter:
 
 ```bash
-pnpm add @adminforth/image-vision-adapter-openai --save
+pnpm add @adminforth/image-vision-adapter-openai
 ```
 
 ### Vision mode
@@ -16874,6 +16946,8 @@ new BulkAiFlowPlugin({
   },
 }),
 ```
+
+The answer for one record can have up to 1000 tokens. Raise `fillPlainFieldsMaxTokens` when you fill long texts or many fields.
 
 ### Image-to-Text Analysis (Vision)
 Analyze images and extract information to fill text, number, enum, or boolean fields.
@@ -17137,6 +17211,8 @@ If you are processing large sets of data, you might want to limit the number of 
 
 And there won't be more than 5 parallel requests being handled.
 
+`refreshRates` sets how often the dialog asks for the result of a job, in milliseconds: `{ fillFieldsFromImages: 2000, fillPlainFields: 1000, generateImages: 5000, regenerateImages: 5000 }` is the default.
+
 ### Controlling page size in the generation dialog
 
 When users trigger bulk generation, the dialog lists the records page by page, 10 records per page by default. Use `pageSize` to tune this:
@@ -17188,7 +17264,7 @@ Allows to create a copy of record quickly, by substituting default values to cre
 To install the plugin:
 
 ```bash
-pnpm add @adminforth/clone-row --save
+pnpm add @adminforth/clone-row
 ```
 
 ### Setting up
@@ -17588,7 +17664,7 @@ Before using the dashboard, you need to perform the initial package installation
 #### 1. Install Package
 
 ```bash
-pnpm add @adminforth/dashboard --save
+pnpm add @adminforth/dashboard
 ```
 
 #### 2. Create Dashboard Configs Table
@@ -17814,13 +17890,13 @@ Email Invite plugin allows administrators to create users without setting passwo
 To install the plugin:
 
 ```bash
-pnpm add @adminforth/email-invite --save
+pnpm add @adminforth/email-invite
 ```
 
 You'll also need an email adapter. For AWS SES:
 
 ```bash
-pnpm add @adminforth/email-adapter-aws-ses --save
+pnpm add @adminforth/email-adapter-aws-ses
 ```
 
 ### SES
@@ -18188,6 +18264,10 @@ If you want create custom header, or want to add some data under input, you can 
   })
 ```
 
+### Order on the login page
+
+`loginPageComponentOrder` sets the place of the "Forgot password?" link under the login button, a higher number comes first. Default is `0`.
+
 ---
 
 ## Foreign Inline List
@@ -18199,7 +18279,7 @@ Foreign inline list plugin allows to display a list (table) of items from a fore
 Import plugin:
 
 ```bash
-pnpm add @adminforth/foreign-inline-list --save
+pnpm add @adminforth/foreign-inline-list
 ```
 
 ```ts title="./resources/adminuser.ts"
@@ -18435,6 +18515,25 @@ export default {
 
 ```
 
+The right to delete the parent record covers its child records too, so give it only to users who may delete those as well.
+
+The `delete` hooks of the child resource do run with `cascade`. To protect child records, refuse in `delete.beforeSave`, then the parent record is not deleted either:
+
+```ts title="./resources/apartments.ts"
+  hooks: {
+    delete: {
+      beforeSave: async ({ adminUser }: any) => {
+        if (adminUser?.dbUser.role !== 'superadmin') {
+          return { ok: false, error: 'Only a superadmin can delete apartments' };
+        }
+        return { ok: true };
+      },
+    },
+  },
+```
+
+Records that were already deleted or unlinked before the refusal stay that way. These can be records of another child resource, or child records of the protected record itself. So add the same hook to every resource that the cascade can reach.
+
 ##### The onDelete option supports two modes:
 
 - `cascade`: When a parent record is deleted, all related child records will be deleted automatically.
@@ -18453,7 +18552,7 @@ Foreign inline show plugin allows to display a show of items from a foreign tabl
 Import plugin:
 
 ```bash
-pnpm add @adminforth/foreign-inline-show --save
+pnpm add @adminforth/foreign-inline-show
 ```
 
 ```ts title="./resources/apartments.ts"
@@ -18561,8 +18660,8 @@ Under the hood it uses vue-i18n library and provides several additional faciliti
 To install the plugin:
 
 ```bash
-pnpm add @adminforth/i18n --save
-pnpm add @adminforth/completion-adapter-openai-responses --save
+pnpm add @adminforth/i18n
+pnpm add @adminforth/completion-adapter-openai-responses
 ```
 
 For example lets add translations to next 4 languages: Ukrainian, Japanese, French, Spanish. Also we will support basic translation for English.
@@ -18583,12 +18682,14 @@ model translations {
     source          String?
     completedLangs   String?
     
-    // we need both indexes on en_string+category and separately on category
-    @@index([en_string, category])
+    // en_string+category must be unique, category needs its own index
+    @@unique([en_string, category])
     @@index([category])
     @@index([completedLangs])
 }
 ```
+
+The unique index keeps two instances of the app from storing the same string twice. An existing table may already have duplicates, so delete them before you add this index. On MySQL keep the plain `@@index([en_string, category])`: with the default collation "Save" and "save" are equal there, and a unique index would refuse one of them.
 
 If you want more languages, just add more fields like `uk_string`, `ja_string`, `fr_string`, `es_string` to the model.
 
@@ -18916,6 +19017,10 @@ For English it will use 2 pluralization forms (1 and other), for Slavic language
 > 🚧 Cheaper LLM models like `gpt-6-luna` might still purely generate pluralisation slavic forms, even despite the fact plugin carefully
 instructs the model and gives it examples. So if you are using cheap model we recommend reviewing generated translations for plurals and fixing them manually. You can use filter with '|' parameter to filter out strings with pluralisation.
 
+### Size and number of translation requests
+
+Texts go to the completion adapter in batches. `inputTokensPerBatch` sets the size of one batch in tokens, default is `30000`. `parallelTranslationLimit` sets how many batches are translated at the same time, default is `20`. Lower them when your AI provider answers with rate limit or context size errors.
+
 ### Limiting access to translating
 
 If you want to limit access to translations resource only to developers or translators, you can use [limiting access](/docs/tutorial/Customization/limitingAccess/) feature. 
@@ -18937,8 +19042,8 @@ model translations {
   //diff-add
     reviewed          String? 
     
-    // we need both indexes on en_string+category and separately on category
-    @@index([en_string, category])
+    // en_string+category must be unique, category needs its own index
+    @@unique([en_string, category])
     @@index([category])
     @@index([completedLangs])
 }  
@@ -19003,17 +19108,17 @@ const greeting: Ref<string> = ref('');
 const { alert } = useAdminforth();
 
 onMounted(async () => {
-  try {
-    const data = await callApi({path: '/api/greeting', method: 'GET'});
-    greeting.value = data.text;
-  } catch (error) {
+  const data = await callApi({path: '/api/greeting', method: 'GET'});
+  if (!data) return; // the request failed, callApi has already shown a message
+  if (data.error) {
     alert({
-      message: `Error fetching data: ${error.message}`,
+      message: `Error fetching data: ${data.error}`,
       variant: 'danger',
       timeout: 'unlimited'
     });
     return;
   }
+  greeting.value = data.text;
 })
 </script>
 ```
@@ -19045,6 +19150,8 @@ import express from 'express';
 
 As you can see we should use `admin.express.translatable` middleware which will inject `tr` function to the request object.
 First param is the string to translate, second is the category of the string (actually you can use any string here), and the third is the variables object.
+
+Put changing values such as names and numbers into the params, not into the string itself: every different string adds a row to the translations table.
 
 If you don't use params, you can use `tr` without third param:
 
@@ -19081,7 +19188,7 @@ Pluralisation rules are the same as in frontend
 
 ### Translating messages within bulk action
 
-The `label`, `bulkConfirmationMessage`, and `bulkSuccessMessage` fields of bulk actions are static strings and are translated automatically by AdminForth. However, a **dynamic** success message returned from inside `bulkHandler` must be translated manually using the `tr` helper that is injected into the handler.
+The `name`, `bulkConfirmationMessage`, and `bulkSuccessMessage` fields of actions are static strings and are translated automatically by AdminForth. However, a **dynamic** success message returned from inside `bulkHandler` must be translated manually using the `tr` helper that is injected into the handler.
 
 Let's rework the bulk action from the [Actions example](/docs/tutorial/Customization/Actions/#dedicated-bulk-handler) to use translations:
 
@@ -19580,7 +19687,7 @@ So if you want to export big databases, use the `exportViaUpload` param. It uses
 To install the plugin:
 
 ```bash
-pnpm add @adminforth/import-export --save
+pnpm add @adminforth/import-export
 ```
 
 ### Setup
@@ -19780,6 +19887,8 @@ export default {
 }
 ```
 
+The finished file can be downloaded from the job window for two days, then the lifecycle rule that the S3 adapter adds to the bucket removes it. After that, run the export again.
+
 The upload mode supports the same `fileFormat` values as classic export. You can also tune memory usage and database read size:
 
 ```typescript
@@ -19787,7 +19896,7 @@ new ImportExport({
   exportViaUpload: {
     storageAdapter,
     bufferSizeMb: 10, // defaults to 5 MiB; minimum is 5 MiB
-    readChunkSize: 500, // defaults to 100 records
+    readChunkSize: 5000, // defaults to 1000 records
   },
 })
 ```
@@ -19801,7 +19910,7 @@ The JSON Form plugin renders a rich, schema-driven form for a **JSON** column in
 ### Installation
 
 ```bash
-pnpm add @adminforth/json-form --save
+pnpm add @adminforth/json-form
 ```
 
 ### Setting up
@@ -25536,7 +25645,7 @@ pnpm init
 Now install our dependency:
 
 ```bash
-pnpm i vue-suggestion-input -D
+pnpm i --ignore-workspace vue-suggestion-input -D
 ```
 
 Create file `completionInput.vue`:
@@ -25826,17 +25935,10 @@ You can also publish your plugin to npm using `pnpm publish`.
 
 ### Installation of plugin
 
-If you want to test your plugin locally before publishing, enter plugin dir and run:
+If you want to test your plugin locally before publishing, enter your AdminForth project and run `pnpm link` with the path to the plugin dir:
 
 ```bash
-cd af-plugin-chatgpt
-pnpm link
-```
-
-Then enter your AdminForth project and run:
-
-```bash
-pnpm link af-plugin-chatgpt
+pnpm link ../af-plugin-chatgpt
 ```
 
 Now  in your app `index.ts` file:
@@ -25988,6 +26090,8 @@ export interface CompletionAdapter {
     finishReason?: string;
     error?: string;
   }>;
+
+  measureTokensCount(content: string): Promise<number> | number;
 }
 ```
 
@@ -26011,7 +26115,7 @@ export interface PluginOptions extends PluginsCommonOptions{
 }
 ```
 
-Then, in your plugin you should call `this.options.validate()`, this function will throw error if adminforth app developer did not pass
+Then, in your plugin you should call `this.options.adapter.validate()`, this function will throw error if adminforth app developer did not pass
 required parameter (e.g. API token for OpenAI). You can do it in `modifyResourceConfig` but, then it will be called at build time (e.g. in Dockerfile). However build time not always has access to all environment variables including `OPENAI_API_KEY`.
 
 So we recommend calling validation in `validateConfigAfterDiscover` method because it called only in runtime on app start and not in build time.
@@ -26725,3 +26829,114 @@ The connector above covers the list, show, create, edit, and delete pages, filte
 - `getAggregateWithOriginalTypes` is needed for [aggregations](https://adminforth.dev/docs/tutorial/Customization/dataApi.md#get-aggregated-data-from-database).
 - `supportsCompositePrimaryKey = true` and the `pkValues` argument of `updateRecordOriginalValues` and `deleteRecord` are needed for resources with [composite primary keys](https://adminforth.dev/docs/tutorial/Customization/compositePrimaryKeys.md).
 - `getAllTables` and `getAllColumnsInTable` are used only by the [`resource`](https://adminforth.dev/docs/tutorial/CLICommands.md#resource) CLI command, which generates resource files from existing tables.
+
+---
+
+## Update from 2.x and 3.x
+
+This page lists the changes that an app made with AdminForth 2.x or 3.x needs to run on AdminForth 4.x.
+Make a backup of the database first, and try the update on a copy of it.
+
+### Replace the ChatGPT completion adapter
+
+Do this first if you use `@adminforth/completion-adapter-open-ai-chat-gpt`. It accepts only AdminForth 2, so npm refuses the update while it is installed. Remove it and install its successor:
+
+```bash
+pnpm remove @adminforth/completion-adapter-open-ai-chat-gpt
+pnpm add @adminforth/completion-adapter-openai-responses
+```
+
+```ts
+//diff-remove
+import CompletionAdapterOpenAIChatGPT from '@adminforth/completion-adapter-open-ai-chat-gpt';
+//diff-add
+import CompletionAdapterOpenAIResponses from '@adminforth/completion-adapter-openai-responses';
+
+//diff-remove
+adapter: new CompletionAdapterOpenAIChatGPT({
+//diff-add
+adapter: new CompletionAdapterOpenAIResponses({
+  openAiApiKey: process.env.OPENAI_API_KEY as string,
+}),
+```
+
+If you set `expert` options in the old adapter, for example `temperature`, move them to `extraRequestBodyParameters`. Not every model accepts them.
+
+### Update all packages together
+
+Plugins and adapters of today need AdminForth 4, so update everything in one command. Name each `@adminforth/` package from your `package.json`:
+
+```bash
+pnpm add adminforth@latest @adminforth/upload@latest @adminforth/i18n@latest
+```
+
+`adminforth` needs Node.js 22.14 or later, 24 or 26.
+
+If the app comes from 2.x, also install the connector of each database that you use. Since 3.0.0 connectors are separate packages, see [Connectors](/docs/tutorial/connectors/):
+
+```bash
+pnpm add @adminforth/connector-sqlite
+```
+
+### Change the options of plugins
+
+| Package | Since version | What to do |
+| --- | --- | --- |
+| `@adminforth/open-signup` | 2.0.0 | Add `expectedOrigin`, see [Open Signup](/docs/tutorial/Plugins/open-signup/). |
+| `@adminforth/email-password-reset` | 3.0.0 | Add `expectedOrigin`, see [Email Password Reset](/docs/tutorial/Plugins/email-password-reset/). |
+| `@adminforth/email-invite` | 3.0.0 | Add `expectedOrigin`, see [Email Invite](/docs/tutorial/Plugins/email-invite/). |
+| `@adminforth/quick-filters` | 2.0.0 | Replace `columns` with `filters`, see [Quick filters](/docs/tutorial/Plugins/quick-filters/). |
+| `@adminforth/i18n` | 2.0.0 | Set up the [Background Jobs plugin](/docs/tutorial/Plugins/background-jobs/), i18n needs it. |
+| `@adminforth/two-factors-auth` | 3.0.0 | If you use passkeys, add `passkeys.keyValueAdapter`, see [Two-Factor Authentication](/docs/tutorial/Plugins/two-factors-auth/). |
+| `@adminforth/agent` | 2.0.0 | Move the plugin from the resource to `globalPlugins` in `index.ts`, see [Agent](/docs/tutorial/Plugins/agent/). |
+| `@adminforth/rich-editor`, `@adminforth/text-complete` | 2.0.0 | Remove `expert.stop`, it has no effect. |
+| `@adminforth/markdown`, `@adminforth/dashboard` | 3.0.0 | If you use both, update both, otherwise the build of the panel fails. |
+| `@adminforth/connector-mongo` | 2.0.0 | Use MongoDB 4.4 or later. Remove `useNewUrlParser` and `useUnifiedTopology` from the URL. |
+| `@adminforth/connector-mysql` | 1.0.12 | If MySQL 8 has another host than `localhost` and runs without TLS, add `?allowPublicKeyRetrieval=true` to the URL, otherwise the app can not connect, see [MySQL](/docs/tutorial/connectors/#mysql). |
+| `@adminforth/completion-adapter-anthropic-messages` | 2.0.0 | Remove `temperature`, `top_p` and `top_k` from `extraRequestBodyParameters`, the API refuses them. |
+
+For example, for signup and quick filters:
+
+```ts title="./resources/adminuser.ts"
+new OpenSignupPlugin({
+  ...
+  //diff-add
+  expectedOrigin: 'https://admin.example.com',
+}),
+new QuickFiltersPlugin({
+  //diff-remove
+  columns: [{ column: 'role' }],
+  //diff-add
+  filters: [{
+    //diff-add
+    name: 'Role',
+    //diff-add
+    enum: [
+      //diff-add
+      { label: 'Super Admin', filters: () => Filters.EQ('role', 'superadmin') },
+      //diff-add
+      { label: 'User', filters: () => Filters.EQ('role', 'user') },
+      //diff-add
+    ],
+    //diff-add
+  }],
+}),
+```
+
+### Start the app
+
+AdminForth 4 removed some old options of the core. If your app still uses one, the start or the request stops with a message that names the new option, for example:
+
+```
+Resource "aparts" options.bulkActions is no longer supported in AdminForth 4+, use options.actions with bulkHandler instead
+```
+
+Then open the pages with your own Vue components. The panel moved to Vite 8, vue-router 5, pinia 4, vue-i18n 11 and @vueuse/core 15, so components which import these libraries might need changes.
+
+### Check stored data
+
+- **Dates in MySQL.** Before 2.58.2 dates and times were saved in the time zone of the Node.js process, now they are saved in UTC. If your app did not run in UTC, rows saved before the update are shown shifted by this difference, and nothing warns about it. Correct them once, for example with `CONVERT_TZ`, see [MySQL](/docs/tutorial/connectors/#mysql).
+- **Passkeys.** Passkeys that users added with `@adminforth/two-factors-auth` before 4.0.0 can fail with `Passkey verification failed`. Delete these rows from the passkeys table, then the users can add their passkeys again.
+- **Import of records.** Since 4.28.7 new records with an own value in a column that has `fillOnCreate` and is hidden on the create page, for example an id or a creation date, are refused. To allow it, set `allowModifyWhenNotShowInCreate: true` on the column.
+
+All changes of a package are listed on the releases page of its repository, for the core on [GitHub](https://github.com/devforth/adminforth/releases).

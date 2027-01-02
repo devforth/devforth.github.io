@@ -234,7 +234,7 @@ The rules with `strictFilters`:
 | `isEmpty`, `isNotEmpty` | `Filters.IS_EMPTY`, `IS_NOT_EMPTY` | Records without a value (NULL), or with one. `''` and `[]` are values |
 | `and`, `or` | `Filters.AND`, `Filters.OR` | An empty `and` finds all records, but inside another group it is an error. An empty `or` finds nothing |
 
-- An empty string in a filter means `null`, except in columns with the type TEXT and as an item of a list column. `undefined` is an error.
+- An empty string in a filter means `null`, except in columns with the type TEXT, as an item of a list column, and in a text primary key with `eq`, `ne`, `in` and `nin`. `undefined` is an error.
 - In [list columns](https://adminforth.dev/docs/tutorial/Customization/standardPagesTuning.md#filling-an-array-of-values) `in` and `nin` compare whole items: `'1'` is not `'10'` and not the number `1`. `eq` compares the whole list, `like` and `ilike` find a part of an item too.
 - With `rightField` instead of `value` two columns are compared: `Filters.GT_FIELD('updatedAt', 'createdAt')`. It works with `eq`, `ne`, `gt`, `gte`, `lt` and `lte` and finds records with a value in both columns, `ne` also those with a value in only one of them. Compare columns of the same type: `0.1` of a DECIMAL column is not equal to `0.1` of a FLOAT column on MongoDB.
 - `insecureRawSQL` is put in brackets, so `OR` in it can not turn off the filters next to it. On MongoDB it is an error, use `insecureRawNoSQL` there.

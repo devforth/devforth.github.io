@@ -9,7 +9,7 @@ Requires separate table in the database to store logs.
 ## Installation
 
 ```bash
-pnpm add @adminforth/audit-log --save
+pnpm add @adminforth/audit-log
 ```
 
 Create `auditLogs.ts` in `resources` folder:

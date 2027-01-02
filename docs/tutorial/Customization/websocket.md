@@ -26,6 +26,18 @@ const unsubscribe = websocket.subscribe('/topic-name', (data) => {
 unsubscribe();
 ```
 
+If the connection is lost, for example because the laptop sleeps or the server restarts, AdminForth connects again and restores the subscriptions. Messages published in between are lost, so load the current data again if your component needs it:
+
+```javascript
+const stopListening = websocket.onReconnect(() => {
+  // called every time the connection is back
+  loadData();
+});
+
+// later, for example when the component is unmounted
+stopListening();
+```
+
 On server you can publish data to the topic by calling
 
 ```javascript
@@ -68,8 +80,8 @@ Create a component `PropertyCost.vue`:
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, Ref } from 'vue';
-import { ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
+import type { Ref } from 'vue';
 import websocket from '@/websocket';
 import { IconDollarSign } from '@iconify-prerendered/vue-lucide';
 import { Tooltip } from '@/afcl';

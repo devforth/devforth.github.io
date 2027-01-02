@@ -155,7 +155,25 @@ cd custom
 And simply do `pnpm install` for the package you need:
 
 ```bash
-pnpm i <some package> -D
+pnpm i --ignore-workspace <some package> -D
+```
+
+AdminForth reads the version of the package from `custom/pnpm-lock.yaml`. Without `--ignore-workspace` pnpm 10 and 11 write it into the lock file of the app instead, and the app does not start.
+
+If a package has to be registered with `app.use()`, do it in a file and set `vueUsesFile`. You can import global styles there too:
+
+```ts title='./custom/vue-uses.ts'
+import HighchartsVue from 'highcharts-vue';
+
+export default function (app) {
+  app.use(HighchartsVue);
+}
+```
+
+```ts title='./index.ts'
+customization: {
+  vueUsesFile: '@@/vue-uses.ts',
+}
 ```
 
 ## Editing values component

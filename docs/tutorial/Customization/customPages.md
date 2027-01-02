@@ -253,17 +253,21 @@ const topCountries = computed(() => {
 
 onMounted(async () => {
   // Fetch data from the API
-  try {
-    data.value = await callApi({path: '/api/dashboard/', method: 'GET'});
-  } catch (error) {
+  const res = await callApi({path: '/api/dashboard/', method: 'GET'});
+  if (!res) return; // the request failed, callApi has already shown a message
+  if (res.error) {
     alert({
-      message: t(`Error fetching data: {message}`, { message: error.message }),
+      message: t(`Error fetching data: {message}`, { message: res.error }),
       variant: 'danger',
     });
+    return;
   }
+  data.value = res;
 })
 </script>
 ```
+
+> ☝️ `callApi` does not throw when a request fails, so a `catch` around it never runs. Without a connection, after an HTML error page or for a user who is not logged in it shows a message or opens the login page itself and returns nothing. When your API answers an error as JSON, for example `res.status(500).json({ error: '...' })`, you get this object like any other answer, so check it.
 
 > ☝️ The grid follows the width of the page content, not of the screen: the sidebar and the agent panel take part of it. `@container` on the root makes it a size container, `@xl:`, `@4xl:` and `@6xl:` switch the columns by its width.
 
@@ -521,6 +525,10 @@ import { Link } from '@/afcl';
 ```
 
 If you set `sidebarAndHeader: 'none'` in the `meta` object, it will not include default layout like sidebar and header, so you can create your own layout for this page. 
+
+### Load a page together with the admin panel
+
+The code of a page is loaded when the user opens it, only the page with `homepage: true` is loaded at once. Set `isStaticRoute: true` in a menu item with `component` to load this page at once too, or `isStaticRoute: false` in the homepage item to load it later.
 
 ### Disable redirects to login page (Public pages)
 

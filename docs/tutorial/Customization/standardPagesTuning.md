@@ -90,6 +90,8 @@ export default {
       }
     }
 ```
+`editFieldGroups` and `showFieldGroups` do the same for the edit and show pages. A page without its own groups uses `fieldGroups`, and an empty list turns the groups off on that page.
+
 ## List
 
 ### Default Sorting
@@ -551,6 +553,10 @@ And `edit` action will be available as quick action:
 
 ## Show
 
+### Open levels of a JSON field
+
+Set `extra: { jsonCollapsedLevel: 2 }` in a `JSON` column to choose how many levels are open on the show page and in the popover of a list cell. The default is `1`, and `0` folds the whole value into one line.
+
 ### Next record button
 
 By default, when a user opens a record from the list view, a **Next** button appears on the show page. It allows navigating through records one by one, respecting the current filters and sorting applied in the list. When the user reaches the last record on the current page, AdminForth automatically fetches the next page and continues navigation seamlessly.
@@ -578,8 +584,8 @@ Sometimes you want to generate some field value without asking user to fill it. 
 ```typescript title="./resources/apartments.ts" 
 
 export default {
-      name: 'apartments',
-      fields: [
+      resourceId: 'aparts',
+      columns: [
         ...
         {
           name: 'created_at',
@@ -605,8 +611,8 @@ Also you can assign adminUser ID by `adminUser.dbUser.id`:
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
-      fields: [
+      resourceId: 'aparts',
+      columns: [
         ...
         {
           name: 'created_by',
@@ -637,8 +643,8 @@ This might be used to give user some example value or to suggest some default va
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
-      fields: [
+      resourceId: 'aparts',
+      columns: [
         ...
         {
           name: 'description',
@@ -654,7 +660,7 @@ A difference between `fillOnCreate` and `suggestOnCreate`:
 
 * `fillOnCreate` is called on the backend when the record is saved to a database. Value returned by `fillOnCreate` will be saved to the database. A create request which passes its own value for the column is rejected, unless the column has `allowModifyWhenNotShowInCreate: true`.
 * `suggestOnCreate` is just a single value that will be substituted in create form. User can change it before saving the record.
-* `fillOnCreate` should be used when `showIn.create` is a `false` value because if it is `true`, the input will be shown in the create form but then(during actual save to db) it will be overwritten by the value returned by `fillOnCreate`.
+* `fillOnCreate` needs `showIn.create` set to `false`. If the column is shown in the create form, the app stops at start with an error which names the column.
 * `suggestOnCreate` should be used with `showIn.create` set to true because if it is not set, the input will not be shown in the create form and default suggestion will not make sense.
 
 ### Normalize values before saving
@@ -750,8 +756,8 @@ This might be useful to better identify the record during editing or to show som
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
-      fields: [
+      resourceId: 'aparts',
+      columns: [
         ...
         {
           name: 'created_at',
@@ -773,7 +779,7 @@ You can add `minValue` and `maxValue` limits to columns, so it will show an erro
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
+      resourceId: 'aparts',
       columns: [
         ...
         {
@@ -796,7 +802,7 @@ You can add prefix or suffix to inputs by adding `inputPrefix` or `inputSuffix` 
 
 ```typescript title="./resources/users.ts"
 export default {
-      name: 'users',
+      resourceId: 'users',
       columns: [
         ...
         {
@@ -818,7 +824,7 @@ You can add `editingNote` to a column to show a note below the input field.
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -837,7 +843,7 @@ Whenever you want to have a column to store not a single value but an array of v
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -866,7 +872,7 @@ By default it is forbidden to store duplicate values in an array column. To chan
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -895,7 +901,7 @@ When you want to create a connection between two resources, you need to add `for
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -918,7 +924,7 @@ When foreign resource column is not required, selector will have an 'Unset' opti
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
+      resourceId: 'aparts',
       columns: [
         ...
         {
@@ -941,7 +947,7 @@ Enable search in filter dropdown by specifying which fields to search:
 
 ```typescript title="./resources/apartments.ts"
 export default {
-      name: 'apartments',
+      resourceId: 'aparts',
       columns: [
         ...
         {
@@ -1017,7 +1023,7 @@ model sold_property {
 
 ```typescript title="./resources/sold_property.ts"
 export default {
-      name: 'sold_property',
+      resourceId: 'sold_property',
       columns: [
         ...
         {
@@ -1061,7 +1067,7 @@ We recommend to use this validation with regExp, because it validates fields in 
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -1087,11 +1093,13 @@ export default {
   ],
 ```
 
+Add `multiline: true` to a rule to let `^` and `$` match at the start and end of every line. The value then passes when at least one of its lines does.
+
 ### Custom validator
 There might be rare cases, when you want to have your own validation function. For this you can use `validator` callback. It runs on the server: the form calls it to show the error next to the field, and the server calls it again when the record is saved. `record` is the whole record, on edit it is the stored record with the changed values applied:
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -1135,7 +1143,7 @@ You can specify the delay between filtering requests and filtering operator for 
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {
@@ -1164,7 +1172,7 @@ You can also disabled multiselect on filter page for enumerator columns or forei
 
 ```typescript title="./resources/adminuser.ts"
 export default {
-      name: 'adminuser',
+      resourceId: 'adminuser',
       columns: [
         ...
         {

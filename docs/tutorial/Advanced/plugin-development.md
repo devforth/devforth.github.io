@@ -132,7 +132,7 @@ pnpm init
 Now install our dependency:
 
 ```bash
-pnpm i vue-suggestion-input -D
+pnpm i --ignore-workspace vue-suggestion-input -D
 ```
 
 Create file `completionInput.vue`:
@@ -422,17 +422,10 @@ You can also publish your plugin to npm using `pnpm publish`.
 
 ## Installation of plugin
 
-If you want to test your plugin locally before publishing, enter plugin dir and run:
+If you want to test your plugin locally before publishing, enter your AdminForth project and run `pnpm link` with the path to the plugin dir:
 
 ```bash
-cd af-plugin-chatgpt
-pnpm link
-```
-
-Then enter your AdminForth project and run:
-
-```bash
-pnpm link af-plugin-chatgpt
+pnpm link ../af-plugin-chatgpt
 ```
 
 Now  in your app `index.ts` file:
@@ -584,6 +577,8 @@ export interface CompletionAdapter {
     finishReason?: string;
     error?: string;
   }>;
+
+  measureTokensCount(content: string): Promise<number> | number;
 }
 ```
 
@@ -607,7 +602,7 @@ export interface PluginOptions extends PluginsCommonOptions{
 }
 ```
 
-Then, in your plugin you should call `this.options.validate()`, this function will throw error if adminforth app developer did not pass
+Then, in your plugin you should call `this.options.adapter.validate()`, this function will throw error if adminforth app developer did not pass
 required parameter (e.g. API token for OpenAI). You can do it in `modifyResourceConfig` but, then it will be called at build time (e.g. in Dockerfile). However build time not always has access to all environment variables including `OPENAI_API_KEY`.
 
 So we recommend calling validation in `validateConfigAfterDiscover` method because it called only in runtime on app start and not in build time.

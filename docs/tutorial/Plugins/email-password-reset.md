@@ -159,3 +159,7 @@ If you want create custom header, or want to add some data under input, you can 
     ...
   })
 ```
+
+## Order on the login page
+
+`loginPageComponentOrder` sets the place of the "Forgot password?" link under the login button, a higher number comes first. Default is `0`.

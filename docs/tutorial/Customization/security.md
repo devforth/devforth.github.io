@@ -51,7 +51,7 @@ new AdminForth({
 ```
 
 The format is `requests/period`, where period can use `s`, `m`, `h`, or `d`. A sign-in with the OAuth plugin counts as two requests.
-Because rate limits are keyed by client IP, configure `auth.clientIpHeader` when AdminForth runs behind a trusted CDN or reverse proxy. See [Trusting client IP addresses](#trusting-client-ip-addresses).
+Because rate limits are keyed by client IP, configure `auth.clientIpHeader` when AdminForth runs behind a trusted CDN or reverse proxy. See [Trusting client IP addresses](#trusting-client-ip-addresses). A client with a private address, e.g. in an office network or a VPN, is counted by this address. If a proxy sends no client address at all, all its clients share one limit.
 > Without `auth.clientIpHeader` AdminForth trusts `X-Forwarded-For` and similar headers only from proxies on private addresses. If such a proxy passes the client's `x-forwarded-for: 1.1.1.1` through unchanged, the client can still change its IP and skip the rate limit.
 
 ## Password strength
@@ -164,6 +164,8 @@ This function is used for:
 - Securely logging user actions e.g. in Audit Log plugin
 - Can be used by your own code e.g. hooks to write first login/last login IP address to db
 
+It returns `null` when the client has a private address. For a rate limit key call `admin.auth.getClientIp(headers, { allowPrivate: true })`, which returns the private address then, so clients of a local network do not share one limit.
+
 By default it takes the last IP address from `X-Forwarded-For` header, but only when the request comes from a private address, which means a proxy in your network sent it. Proxies append the address of their client to the end of this header and keep everything the client sent before it, so the last address is the one added by your nearest proxy.
 When the request comes from a public address, the client is connected directly, so AdminForth ignores the headers and uses the address of the TCP connection. It also uses this address when the header has no valid IP or has a private one.
 AdminForth cannot check how your proxy fills the header. If the proxy passes `X-Forwarded-For` from the client unchanged, the client can spoof it like this:
@@ -201,23 +203,7 @@ Proxy should either append client IP address coming from TCP connection to the e
 
 If there are several proxies in a chain (e.g. Cloudflare in front of nginx), the last address in `X-Forwarded-For` belongs to the previous proxy, not to the client, so use `auth.clientIpHeader` as described above.
 
-In Traefik to set `X-Forwarded-For` header you should set `forwardedHeaders` in traefik config:
-
-```yaml
-
- adminforth:
-    build: ./app
-    environment:
-      - NODE_ENV=production
-      ...
-    labels:
-//diff-add
-    - "traefik.http.middlewares.sanitize-headers.headers.customRequestHeaders.X-Forwarded-For=$remote_addr"
-//diff-add
-    # enable middleware
-//diff-add
-    - "traefik.http.routers.adminforth.middlewares=sanitize-headers"
-```
+Traefik does this by default: it removes `X-Forwarded-*` headers sent by the client and appends the address of the TCP connection to `X-Forwarded-For`. It keeps the client's headers only when the client address is listed in `forwardedHeaders.trustedIPs` of the entrypoint, or when `forwardedHeaders.insecure` is set, so don't set them for entrypoints which face the internet.
 
 For nginx you should set `proxy_set_header X-Forwarded-For $remote_addr;` in your nginx config:
 
@@ -326,7 +312,7 @@ When a hook returns `{ ok: false }`, AdminForth answers with status `401` and `{
 This is what makes the hook a right place for captcha and other anti-bruteforce checks: the response is the same for existing and
 non-existing users, so an attacker can't use it to find out whether credentials were correct.
 
-If your check needs the user record itself (like two-factor authentication does), use [auth.beforeLoginConfirmation](/docs/api/Back/type-aliases/BeforeLoginConfirmationFunction) instead: it is called after credentials are verified.
+If your check needs the user record itself (like two-factor authentication does), use [auth.beforeLoginConfirmation](/docs/api/Back/type-aliases/BeforeLoginConfirmationFunction) instead: it is called after credentials are verified. It also gets `sessionDuration`, the length of the new session, for example `'30d'` after a login with "Remember me".
 
 ## Tracking failed login attempts
 

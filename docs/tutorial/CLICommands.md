@@ -27,13 +27,17 @@ The `create-app` command scaffolds a brand new AdminForth application in a speci
 **Usage:**
 
 ```bash
-pnpx adminforth create-app [--app-name <name>] [--db <database_url>]
+pnpx adminforth create-app [--app-name <name>] [--db <database_url>] [--use-pnpm | --use-npm] [--prisma | --no-prisma]
 ```
 
 **Options:**
 
 - **`--app-name`**: The name of your new application. This becomes the project directory. Defaults to `adminforth-app`.
 - **`--db `**: The connection URL for your database. Currently PostgreSQL, MongoDB, SQLite, MySQL, Clickhouse are supported. If not provided, defaults to `sqlite://.db.sqlite`.
+- **`--use-pnpm`** or **`--use-npm`**: The package manager of the new application. Defaults to pnpm.
+- **`--prisma`** or **`--no-prisma`**: Whether to include Prisma migrations for an empty PostgreSQL, MySQL or SQLite database. Defaults to yes.
+
+The command asks for every option that you do not pass. When stdin is closed, for example in CI, it uses the defaults instead.
 
 **Example:**
 

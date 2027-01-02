@@ -9,13 +9,13 @@ Email Invite plugin allows administrators to create users without setting passwo
 To install the plugin:
 
 ```bash
-pnpm add @adminforth/email-invite --save
+pnpm add @adminforth/email-invite
 ```
 
 You'll also need an email adapter. For AWS SES:
 
 ```bash
-pnpm add @adminforth/email-adapter-aws-ses --save
+pnpm add @adminforth/email-adapter-aws-ses
 ```
 
 ## SES

@@ -11,7 +11,7 @@ Allows to create a copy of record quickly, by substituting default values to cre
 To install the plugin:
 
 ```bash
-pnpm add @adminforth/clone-row --save
+pnpm add @adminforth/clone-row
 ```
 
 ## Setting up

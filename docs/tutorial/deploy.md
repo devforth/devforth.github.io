@@ -111,7 +111,6 @@ services:
   traefik:
     image: "traefik:v2.5"
     command:
-      - "--api.insecure=true"
       - "--providers.docker=true"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
